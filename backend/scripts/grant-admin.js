@@ -21,7 +21,7 @@ if (!email) {
 }
 
 if (!revoke && isRetiredDemo(email)) {
-    console.error('Không thể cấp quyền quản trị cho tài khoản dùng thử đã khóa.');
+    console.error('Không thể cấp quyền quản trị cho tài khoản dùng thử đã ngừng hoạt động.');
     process.exit(1);
 }
 

@@ -41,7 +41,7 @@ backend/
 | `npm run db:studio` | xem / sửa dữ liệu trên giao diện web |
 | `npm test` | test end-to-end (tạo rồi xoá user tạm) |
 
-Migration `20261222080000_retire_shared_demo` khóa tài khoản demo cũ, thu hồi quyền quản trị và vô hiệu hóa các phiên đăng nhập, giữ lại dữ liệu học. Seed không tạo tài khoản. Khách có thể học thử tại `/hoc-thu`.
+Migration `20261222081700_delete_shared_demo` xóa tài khoản demo cũ cùng dữ liệu học và tin nhắn của tài khoản này. Địa chỉ demo được dành riêng để tránh tạo lại tài khoản chung. Seed chỉ nạp nội dung. Khách có thể học thử tại `/hoc-thu`.
 
 ## Luật học (thực thi ở server)
 

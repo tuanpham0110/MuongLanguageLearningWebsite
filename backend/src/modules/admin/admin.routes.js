@@ -89,7 +89,6 @@ adminRoutes.get(
                 email: u.email,
                 role: u.role,
                 verified: u.verified,
-                retired: isRetiredDemo(u.email),
                 createdAt: u.createdAt.getTime(),
                 provider: u.googleSub ? 'google' : u.microsoftSub ? 'microsoft' : 'email',
                 attempts: u._count.attempts,
@@ -109,7 +108,7 @@ adminRoutes.patch(
         const target = await prisma.user.findUnique({ where: { id }, select: { email: true } });
         if (!target) throw notFound('Không tìm thấy người dùng.');
         if (role === 'admin' && isRetiredDemo(target.email)) {
-            throw badRequest('Không thể cấp quyền quản trị cho tài khoản dùng thử đã khóa.', { code: 'demo-retired' });
+            throw badRequest('Không thể cấp quyền quản trị cho tài khoản dùng thử đã ngừng hoạt động.', { code: 'demo-retired' });
         }
         const u = await prisma.user.update({ where: { id }, data: { role } });
         res.json({ id: u.id, role: u.role });

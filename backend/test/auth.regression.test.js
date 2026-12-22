@@ -107,7 +107,7 @@ test('admin CLI refuses to create or promote the retired demo before opening a d
             cwd: new URL('../', import.meta.url), encoding: 'utf8',
         });
         assert.equal(result.status, 1);
-        assert.match(result.stderr, /tài khoản dùng thử đã khóa/);
+        assert.match(result.stderr, /tài khoản dùng thử đã ngừng hoạt động/);
     }
 });
 
