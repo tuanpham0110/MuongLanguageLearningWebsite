@@ -77,17 +77,17 @@ export default function Support() {
                 </section>
 
                 <aside className="support__side">
-                    <section className="panel support__card">
-                        <h2>
-                            <Icon name="mail" size={18} /> Liên hệ qua email
-                        </h2>
-                        <p>Nếu cần gửi tệp đính kèm hoặc không đăng nhập được, hãy viết email cho quản trị viên:</p>
-                        {meta?.supportEmail && (
+                    {meta?.supportEmail && (
+                        <section className="panel support__card">
+                            <h2>
+                                <Icon name="mail" size={18} /> Liên hệ qua email
+                            </h2>
+                            <p>Bạn có thể gửi tệp đính kèm hoặc báo lỗi đăng nhập qua email.</p>
                             <a className="support__mail" href={`mailto:${meta.supportEmail}?subject=${encodeURIComponent('[MUONGLAB] Cần hỗ trợ')}`}>
                                 {meta.supportEmail}
                             </a>
-                        )}
-                    </section>
+                        </section>
+                    )}
                     <section className="panel support__card">
                         <h2>
                             <Icon name="bulb" size={18} /> Để được hỗ trợ nhanh

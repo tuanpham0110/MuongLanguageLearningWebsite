@@ -48,8 +48,8 @@ const schema = z.object({
     // "Đăng nhập bằng Microsoft" – Application (client) ID of an Entra ID app registration (SPA platform)
     MICROSOFT_CLIENT_ID: z.string().optional(),
 
-    // Public contact address only; support notifications stay in the admin inbox.
-    SUPPORT_EMAIL: z.string().default('phamductuan01102005@gmail.com'),
+    // Only publish a mailbox explicitly selected for the public site.
+    PUBLIC_SUPPORT_EMAIL: z.string().trim().pipe(z.union([z.literal(''), z.email()])).default(''),
 });
 
 const parsed = schema.safeParse(process.env);

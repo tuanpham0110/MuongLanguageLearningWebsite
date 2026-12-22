@@ -24,6 +24,8 @@ if (process.env.RUN_DB_TESTS !== 'true' || !dedicatedTestDatabase(process.env.TE
 process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 process.env.JWT_SECRET = crypto.randomBytes(48).toString('hex');
+process.env.SUPPORT_EMAIL = 'private@example.invalid';
+process.env.PUBLIC_SUPPORT_EMAIL = '';
 // Tests must never send real mail or call a configured AI / identity service.
 for (const key of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'GEMINI_API_KEY', 'SPEECH_API_URL', 'GOOGLE_CLIENT_ID', 'MICROSOFT_CLIENT_ID']) process.env[key] = '';
 const { createApp } = await import('../src/app.js');
@@ -262,6 +264,7 @@ describe('account', () => {
 
     test('meta lists what the server has configured', async () => {
         const m = (await api('GET', '/meta', null, false)).data;
+        assert.equal(m.supportEmail, null, 'legacy support addresses must stay private');
         for (const k of ['ai', 'speech', 'mail', 'emailVerification', 'passwordReset', 'googleClientId']) assert.ok(k in m, k);
     });
 });

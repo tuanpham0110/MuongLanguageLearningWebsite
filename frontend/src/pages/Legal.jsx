@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom';
 import { Button } from '../components/ui.jsx';
-import { CONTACT_EMAIL } from '../data/contact.js';
 import useMeta from '../hooks/useMeta.js';
 
-const UPDATED = '14/11/2026';
+const UPDATED = '22/12/2026';
 
 function LegalPage({ title, lead, children }) {
     return (
@@ -28,8 +27,18 @@ function LegalPage({ title, lead, children }) {
     );
 }
 
+function useSupportContact() {
+    const email = useMeta()?.supportEmail;
+    return (
+        <>
+            nhắn cho quản trị viên trong mục <Link to="/ho-tro" className="link">Hỗ trợ</Link> sau khi đăng nhập
+            {email && <> hoặc gửi email đến <a href={`mailto:${email}`} className="link">{email}</a></>}
+        </>
+    );
+}
+
 export function Terms() {
-    const contactEmail = useMeta()?.supportEmail || CONTACT_EMAIL;
+    const contact = useSupportContact();
     return (
         <LegalPage title="Điều khoản sử dụng" lead="Những quy định khi bạn dùng MUONGLAB – nền tảng học và tra cứu tiếng Mường dành cho đội ngũ công chức trẻ.">
             <h3>1. Dịch vụ</h3>
@@ -77,19 +86,13 @@ export function Terms() {
             </p>
 
             <h3>8. Liên hệ</h3>
-            <p>
-                Mọi thắc mắc về dịch vụ, xin gửi về{' '}
-                <a href={`mailto:${contactEmail}`} className="link">
-                    {contactEmail}
-                </a>{' '}
-                hoặc nhắn cho quản trị viên trong mục Hỗ trợ sau khi đăng nhập.
-            </p>
+            <p>Nếu có thắc mắc về dịch vụ, bạn có thể {contact}.</p>
         </LegalPage>
     );
 }
 
 export function Privacy() {
-    const contactEmail = useMeta()?.supportEmail || CONTACT_EMAIL;
+    const contact = useSupportContact();
     return (
         <LegalPage title="Chính sách bảo mật" lead="MUONGLAB chỉ thu thập những dữ liệu cần để lưu tiến độ học của bạn, và bạn có thể xoá chúng bất cứ lúc nào.">
             <h3>1. Dữ liệu chúng tôi lưu</h3>
@@ -140,11 +143,7 @@ export function Privacy() {
 
             <h3>7. Liên hệ</h3>
             <p>
-                Nếu có câu hỏi về dữ liệu cá nhân, hãy viết cho quản trị viên MUONGLAB qua{' '}
-                <a href={`mailto:${contactEmail}`} className="link">
-                    {contactEmail}
-                </a>
-                , hoặc nhắn trong mục Hỗ trợ sau khi đăng nhập. Xem thêm <Link to="/dieu-khoan" className="link">Điều khoản sử dụng</Link>.
+                Nếu có câu hỏi về dữ liệu cá nhân, bạn có thể {contact}. Xem thêm <Link to="/dieu-khoan" className="link">Điều khoản sử dụng</Link>.
             </p>
         </LegalPage>
     );

@@ -53,7 +53,7 @@ npm run build      # build frontend
 | Đăng nhập bằng Microsoft | `MICROSOFT_CLIENT_ID` | App registration trên entra.microsoft.com (nền tảng *Single-page application*, redirect URI = địa chỉ frontend). Để trống thì nút không hiện |
 | Đối chiếu bản ghi | `GEMINI_API_KEY` hoặc `SPEECH_API_URL`, `SPEECH_API_KEY` | Gemini chỉ chép lại âm thanh rồi đếm âm tiết trùng chính xác (giữ dấu); tỷ lệ này không đánh giá phát âm hay thanh điệu. `SPEECH_API_URL` gọi dịch vụ riêng, cần kiểm chứng năng lực dịch vụ với chuyên gia |
 | Quản trị viên | `npm run admin:grant -- <email>` (trong `backend/`) | Cấp vai trò admin: trang `/quan-tri` (số liệu, người dùng, hộp thư hỗ trợ). `--create "Họ Tên"` để tạo tài khoản mới, `--revoke` để gỡ |
-| Email liên hệ | `SUPPORT_EMAIL` | Hiện ở trang Hỗ trợ / pháp lý. Tin nhắn hỗ trợ chỉ thông báo trong website, không gửi email |
+| Email liên hệ công khai | `PUBLIC_SUPPORT_EMAIL` | Để trống để ẩn email. Chỉ dùng hộp thư dự án vì địa chỉ này hiển thị trên website và `/api/meta`. Biến cũ `SUPPORT_EMAIL` được bỏ qua. Tin nhắn hỗ trợ vẫn đến hộp thư quản trị trên website. |
 
 ## Deploy (Vercel + Neon)
 

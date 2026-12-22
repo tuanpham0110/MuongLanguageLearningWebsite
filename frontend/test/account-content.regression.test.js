@@ -6,7 +6,6 @@ const meta = { supportEmail: 'configured@example.invalid', passwordReset: false 
 const mocks = {
     'react-router-dom': { Link: 'Link', useNavigate: () => () => {}, useLocation: () => ({ pathname: '/' }), NavLink: 'NavLink', Outlet: 'Outlet' },
     '../components/ui.jsx': { Button: 'Button', Logo: 'Logo' },
-    '../data/contact.js': { CONTACT_EMAIL: 'old@example.invalid' },
     '../hooks/useMeta.js': { __esModule: true, default: () => meta },
 };
 
@@ -16,21 +15,34 @@ test('both legal pages use configured support contact', () => {
         const tree = h.render({}, name);
         const mail = nodes(tree, (n) => n.props.href?.startsWith('mailto:'));
         assert.equal(mail[0].props.href, 'mailto:configured@example.invalid');
-        assert.doesNotMatch(textOf(tree), /old@example/);
     }
 });
 
-test('forgot password uses configured contact when mail delivery is unavailable', () => {
+test('legal pages link to in-app support without publishing a fallback mailbox', () => {
+    const h = hookHarness('../../src/pages/Legal.jsx', {
+        ...mocks, '../hooks/useMeta.js': { __esModule: true, default: () => ({ supportEmail: null }) },
+    });
+    for (const name of ['Terms', 'Privacy']) {
+        const tree = h.render({}, name);
+        assert.equal(nodes(tree, (n) => n.props.href?.startsWith('mailto:')).length, 0);
+        assert.equal(nodes(tree, (n) => n.props.to === '/ho-tro').length, 1);
+        assert.doesNotMatch(textOf(tree), /@/);
+    }
+});
+
+test('forgot password shows a contact only when a public mailbox is configured', () => {
+    const config = { ...meta };
     const h = hookHarness('../../src/pages/auth/ForgotPassword.jsx', {
         'react-router-dom': mocks['react-router-dom'],
         '../../components/ui.jsx': { Button: 'Button', TextField: 'TextField' },
         '../../components/Icon.jsx': { __esModule: true, default: 'Icon' },
         '../../services/api.js': { auth: {} },
-        '../../hooks/useMeta.js': { __esModule: true, default: () => meta },
-        '../../data/contact.js': { CONTACT_EMAIL: 'old@example.invalid' },
+        '../../hooks/useMeta.js': { __esModule: true, default: () => config },
         './shared.jsx': { FormAlert: 'FormAlert', isEmail: () => true },
     });
     assert.match(textOf(h.render({})), /configured@example.invalid/);
+    config.supportEmail = null;
+    assert.doesNotMatch(textOf(h.render({})), /@|liên hệ quản trị viên qua/);
 });
 
 test('cross-tab session change drops tab session/chat and reloads learner state', () => {

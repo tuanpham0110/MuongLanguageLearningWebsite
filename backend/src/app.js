@@ -63,7 +63,7 @@ export function createApp() {
             passwordReset: env.mailEnabled || !env.isProd,
             googleClientId: env.GOOGLE_CLIENT_ID || null,
             microsoftClientId: env.MICROSOFT_CLIENT_ID || null,
-            supportEmail: env.SUPPORT_EMAIL || null,
+            supportEmail: env.PUBLIC_SUPPORT_EMAIL || null,
         });
     });
 
