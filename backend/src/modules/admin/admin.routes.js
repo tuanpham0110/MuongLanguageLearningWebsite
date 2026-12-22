@@ -9,6 +9,7 @@ import { ah, parse } from '../../lib/http.js';
 import { badRequest, notFound } from '../../lib/errors.js';
 import { DAY, dayKey } from '../../lib/time.js';
 import { requireAdmin, requireAuth } from '../../middleware/auth.js';
+import { isRetiredDemo } from '../auth/retiredDemo.js';
 import { supportService } from '../support/support.service.js';
 import { getContent } from '../content/content.service.js';
 import { cmsRoutes } from '../cms/cms.routes.js';
@@ -88,6 +89,7 @@ adminRoutes.get(
                 email: u.email,
                 role: u.role,
                 verified: u.verified,
+                retired: isRetiredDemo(u.email),
                 createdAt: u.createdAt.getTime(),
                 provider: u.googleSub ? 'google' : u.microsoftSub ? 'microsoft' : 'email',
                 attempts: u._count.attempts,
@@ -104,8 +106,11 @@ adminRoutes.patch(
         const id = parse(userId, req.params.id);
         const { role } = parse(z.object({ role: z.enum(['user', 'admin']) }), req.body);
         if (id === req.user.id) throw badRequest('Bạn không thể tự đổi vai trò của chính mình.', { code: 'self' });
-        const exists = await prisma.user.count({ where: { id } });
-        if (!exists) throw notFound('Không tìm thấy người dùng.');
+        const target = await prisma.user.findUnique({ where: { id }, select: { email: true } });
+        if (!target) throw notFound('Không tìm thấy người dùng.');
+        if (role === 'admin' && isRetiredDemo(target.email)) {
+            throw badRequest('Không thể cấp quyền quản trị cho tài khoản dùng thử đã khóa.', { code: 'demo-retired' });
+        }
         const u = await prisma.user.update({ where: { id }, data: { role } });
         res.json({ id: u.id, role: u.role });
     })

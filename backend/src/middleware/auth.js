@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma.js';
 import { accessTokenIsCurrent, verifyToken } from '../lib/jwt.js';
 import { forbidden, unauthorized } from '../lib/errors.js';
+import { isRetiredDemo } from '../modules/auth/retiredDemo.js';
 
 /** Requires "Authorization: Bearer <token>". Sets req.user = { id, name, email, role }. */
 export async function requireAuth(req, _res, next) {
@@ -18,7 +19,7 @@ export async function requireAuth(req, _res, next) {
             where: { id: payload.sub },
             select: { id: true, name: true, email: true, role: true, verified: true, passwordChangedAt: true, passwordHash: true },
         });
-        if (!user || !user.verified) throw unauthorized();
+        if (!user || !user.verified || isRetiredDemo(user.email)) throw unauthorized();
         // changing / resetting the password signs out every session opened before it
         if (!accessTokenIsCurrent(payload, user)) throw unauthorized();
         const { passwordHash, ...safeUser } = user;

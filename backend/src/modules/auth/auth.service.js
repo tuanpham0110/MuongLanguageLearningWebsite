@@ -8,11 +8,18 @@ import { sendOtpMail } from '../../lib/mailer.js';
 import { logger } from '../../lib/logger.js';
 import { verifyGoogleIdToken } from '../../lib/google.js';
 import { verifyMicrosoftIdToken } from '../../lib/microsoft.js';
+import { isRetiredDemo } from './retiredDemo.js';
 
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
 const normEmail = (e) => e.trim().toLowerCase();
 const session = (user, remember = false) => ({ token: signAccess(user, remember), user: publicUser(user) });
 const hashPassword = (password) => bcrypt.hash(password, 10);
+
+function assertPersonalAccount(email) {
+    if (isRetiredDemo(email)) {
+        throw forbidden('Tài khoản dùng thử đã ngừng hoạt động. Vui lòng dùng tài khoản riêng.', { code: 'demo-retired' });
+    }
+}
 
 /* ───────────── OTP ───────────── */
 const hashCode = (email, purpose, code, user) => crypto.createHmac('sha256', env.JWT_SECRET)
@@ -105,8 +112,9 @@ function assertMailAvailable() {
 export const authService = {
     /** Creates a pending account; only its email owner can confirm the chosen credentials. */
     async register({ name, email, password }) {
-        assertMailAvailable();
         email = normEmail(email);
+        assertPersonalAccount(email);
+        assertMailAvailable();
         const existing = await prisma.user.findUnique({ where: { email } });
         if (existing?.verified) throw badRequest('Email này đã được đăng ký.', { field: 'email', code: 'email-taken' });
         const data = { name: name.trim(), passwordHash: await hashPassword(password), passwordSet: true, verified: false };
@@ -130,6 +138,7 @@ export const authService = {
 
     async login({ email, password, remember }) {
         email = normEmail(email);
+        assertPersonalAccount(email);
         const user = await prisma.user.findUnique({ where: { email } });
         const ok = user && (await bcrypt.compare(password, user.passwordHash));
         if (!ok) throw unauthorized('Email hoặc mật khẩu không đúng. Vui lòng thử lại.', { code: 'bad-credentials' });
@@ -150,8 +159,10 @@ export const authService = {
             logger.warn('Google sign-in rejected:', e.message);
             throw unauthorized('Không xác minh được tài khoản Google. Vui lòng thử lại.', { code: 'google-invalid' });
         }
+        assertPersonalAccount(g.email);
         for (let attempt = 0; attempt < 3; attempt++) {
             const existing = (await prisma.user.findUnique({ where: { googleSub: g.sub } })) ?? (await prisma.user.findUnique({ where: { email: g.email } }));
+            if (existing) assertPersonalAccount(existing.email);
             if (!existing) {
                 try {
                     const user = await prisma.user.create({
@@ -199,7 +210,9 @@ export const authService = {
             logger.warn('Microsoft sign-in rejected:', e.message);
             throw unauthorized('Không xác minh được tài khoản Microsoft. Vui lòng thử lại.', { code: 'microsoft-invalid' });
         }
+        assertPersonalAccount(m.email);
         let user = await prisma.user.findUnique({ where: { microsoftSub: m.sub } });
+        if (user) assertPersonalAccount(user.email);
         if (!user) {
             if (await prisma.user.findUnique({ where: { email: m.email } })) {
                 throw badRequest('Email này đã có tài khoản MUONGLAB. Hãy đăng nhập bằng mật khẩu (hoặc Google) của tài khoản đó.', { code: 'email-taken' });
@@ -218,12 +231,13 @@ export const authService = {
         }
         email = normEmail(email);
         const user = await prisma.user.findUnique({ where: { email } });
-        if (user?.verified) await issueOtp(email, 'reset');
+        if (user?.verified && !isRetiredDemo(email)) await issueOtp(email, 'reset');
         return { email, purpose: 'reset' };
     },
 
     async resendOtp({ email, purpose, verificationToken }) {
         email = normEmail(email);
+        if (isRetiredDemo(email)) return { ok: true };
         const user = await prisma.user.findUnique({ where: { email } });
         if (purpose === 'verify') assertVerification(verificationToken, user, email);
         if (user && (purpose === 'reset' ? user.verified : !user.verified)) await issueOtp(email, purpose);
@@ -233,6 +247,7 @@ export const authService = {
     /** verify → the account is confirmed and signed in; reset → a short-lived token for the new-password form. */
     async verifyOtp({ email, purpose, code, verificationToken }) {
         email = normEmail(email);
+        assertPersonalAccount(email);
         const user = await consumeOtp(email, purpose, code, verificationToken);
         if (purpose === 'verify') {
             return { verified: true, ...session(user, true) };
@@ -248,6 +263,7 @@ export const authService = {
         } catch {
             throw expired();
         }
+        if (isRetiredDemo(payload.sub)) throw expired();
         const user = await prisma.user.findUnique({ where: { email: payload.sub } });
         if (!user || payload.uid !== user.id || payload.ver !== credentialVersion(user)) throw expired();
         // Compare-and-set makes the credential-bound token single-use across simultaneous requests.

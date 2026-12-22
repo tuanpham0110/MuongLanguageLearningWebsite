@@ -50,12 +50,12 @@ function mockUser(t, initial = baseUser()) {
     return { get: snapshot, set: (data) => { current = { ...current, ...data }; } };
 }
 
-async function googleCredential(t) {
+async function googleCredential(t, email = 'unit@example.invalid') {
     const { privateKey, publicKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
     const key = { ...publicKey.export({ format: 'jwk' }), kid: 'unit-google-key', alg: 'RS256', use: 'sig' };
     resetGoogleKeyCache();
     t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify({ keys: [key] }), { headers: { 'cache-control': 'max-age=60' } }));
-    return jwt.sign({ sub: 'google-unit-sub', email: 'unit@example.invalid', email_verified: true, name: 'Verified Owner' }, privateKey, {
+    return jwt.sign({ sub: 'google-unit-sub', email, email_verified: true, name: 'Verified Owner' }, privateKey, {
         algorithm: 'RS256', keyid: key.kid, audience: process.env.GOOGLE_CLIENT_ID, issuer: 'https://accounts.google.com', expiresIn: '5m',
     });
 }
@@ -79,6 +79,37 @@ function mockOtp(t, user, purpose, { onConsume } = {}) {
     t.after(() => { prisma.otpCode = original; });
     return row;
 }
+
+test('retired demo rejects sign-in, registration, recovery and outstanding admin sessions', async (t) => {
+    const email = 'demo@muonglab.vn';
+    const user = { ...baseUser(), email, role: 'admin' };
+    const state = mockUser(t, user);
+    const input = { email: '  DEMO@Muonglab.vn ', password: 'Fixture123', name: 'Test' };
+    const retired = { status: 403, code: 'demo-retired' };
+    await assert.rejects(authService.register(input), retired);
+    await assert.rejects(authService.login(input), retired);
+    await assert.rejects(authService.googleLogin({ credential: await googleCredential(t, email) }), retired);
+    assert.deepEqual(await authService.forgotPassword(input), { email, purpose: 'reset' });
+    for (const purpose of ['reset', 'verify']) {
+        assert.deepEqual(await authService.resendOtp({ ...input, purpose }), { ok: true });
+        await assert.rejects(authService.verifyOtp({ ...input, purpose, code: '123456' }), retired);
+    }
+    await assert.rejects(authService.resetPassword({ resetToken: signReset(user), password: input.password }), { code: 'reset-expired' });
+    const req = { headers: { authorization: `Bearer ${signAccess(user, true)}` } };
+    await requireAuth(req, {}, (err) => assert.equal(err.status, 401));
+    assert.equal(req.user, undefined);
+    assert.deepEqual(state.get(), user);
+});
+
+test('admin CLI refuses to create or promote the retired demo before opening a database connection', () => {
+    for (const args of [[], ['--create', 'Test']]) {
+        const result = spawnSync(process.execPath, ['scripts/grant-admin.js', 'DEMO@MUONGLAB.VN', ...args], {
+            cwd: new URL('../', import.meta.url), encoding: 'utf8',
+        });
+        assert.equal(result.status, 1);
+        assert.match(result.stderr, /tài khoản dùng thử đã khóa/);
+    }
+});
 
 test('BUG-001: Google claim of a pending registration invalidates its untrusted password', async (t) => {
     const originalHash = await bcrypt.hash('Untrusted1234', 4);

@@ -1,5 +1,5 @@
 /**
- * Seeds course content and the demo account.
+ * Seeds course content only.
  *   npm run db:seed
  *
  * Course content is managed in the admin area (Quản trị → Soạn bài) and lives in the database.
@@ -9,7 +9,6 @@
  * To throw away the database content and reload content.js (learner progress is kept):
  *   SEED_CONTENT=replace npm run db:seed
  */
-import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 import { HANDBOOK, ITEMS, SENTENCES, STAGES, VOCABULARY } from './data/content.js';
 import { installVerifiedContent } from './import-verified-content.js';
@@ -81,17 +80,6 @@ async function seedContent() {
     console.log(`✓ Content: ${stages.length} stages, ${lessons.length} lessons, ${items.length} items, ${VOCABULARY.length} words, ${HANDBOOK.length} articles`);
 }
 
-async function seedDemoUser() {
-    const email = 'demo@muonglab.vn';
-    const passwordHash = await bcrypt.hash('muonglab123', 10);
-    await prisma.user.upsert({
-        where: { email },
-        update: {},
-        create: { email, name: 'Minh Anh', passwordHash, verified: true },
-    });
-    console.log(`✓ Demo account: ${email} / muonglab123`);
-}
-
 try {
     const existing = await prisma.stage.count();
     if (!existing) await seedContent();
@@ -101,7 +89,6 @@ try {
     } else console.log(`✓ Content: kept the ${existing} stages in the database (managed in Quản trị → Soạn bài)`);
     const added = await installVerifiedContent(prisma);
     console.log(added.installed ? `✓ Verified content: ${added.lessons} lessons, ${added.words} words, ${added.sentences} sentences, ${added.exercises} exercises` : `✓ Verified content: ${added.pack} already installed; kept administrator edits`);
-    await seedDemoUser();
 } catch (e) {
     console.error(e);
     process.exitCode = 1;

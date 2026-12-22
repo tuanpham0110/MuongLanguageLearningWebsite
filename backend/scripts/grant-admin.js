@@ -9,6 +9,7 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
+import { isRetiredDemo } from '../src/modules/auth/retiredDemo.js';
 
 const args = process.argv.slice(2);
 const email = args.find((a) => a.includes('@'))?.trim().toLowerCase();
@@ -16,6 +17,11 @@ const revoke = args.includes('--revoke');
 const createAt = args.indexOf('--create');
 if (!email) {
     console.error('Cách dùng: npm run admin:grant -- <email> [--revoke] [--create "Họ Tên"]');
+    process.exit(1);
+}
+
+if (!revoke && isRetiredDemo(email)) {
+    console.error('Không thể cấp quyền quản trị cho tài khoản dùng thử đã khóa.');
     process.exit(1);
 }
 
