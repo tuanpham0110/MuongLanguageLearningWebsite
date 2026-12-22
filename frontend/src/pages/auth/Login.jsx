@@ -100,11 +100,9 @@ export default function Login() {
                     Đăng ký ngay
                 </Link>
             </p>
-            {import.meta.env.DEV && (
-                <p className="auth-demo">
-                    Tài khoản dùng thử: <code>demo@muonglab.vn</code> / <code>muonglab123</code>
-                </p>
-            )}
+            <p className="auth-foot">
+                <Link to="/hoc-thu" className="link">Học thử 5 phút không cần đăng nhập</Link>
+            </p>
         </>
     );
 }

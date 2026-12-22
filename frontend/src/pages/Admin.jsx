@@ -256,11 +256,12 @@ function Users({ onMessage }) {
                                         <strong>
                                             {u.name}
                                             {u.role === 'admin' && <span className="tag tag--leaf tag--xs">Quản trị</span>}
+                                            {u.retired && <span className="tag tag--muted tag--xs">Đã khóa</span>}
                                             {u.id === me.id && <span className="tag tag--muted tag--xs">Bạn</span>}
                                         </strong>
                                         <small>
                                             {u.email} · {PROVIDER[u.provider]}
-                                            {!u.verified && ' · chưa xác thực'}
+                                            {!u.verified && !u.retired && ' · chưa xác thực'}
                                         </small>
                                     </span>
                                 </span>
@@ -274,7 +275,7 @@ function Users({ onMessage }) {
                                     {dayOf(u.lastActiveDay)}
                                 </span>
                                 <span className="adm-table__actions" role="cell">
-                                    <button className="icon-btn" title="Nhắn tin" aria-label={`Nhắn tin cho ${u.name}`} onClick={() => onMessage(u.id)} disabled={u.id === me.id}>
+                                    <button className="icon-btn" title="Nhắn tin" aria-label={`Nhắn tin cho ${u.name}`} onClick={() => onMessage(u.id)} disabled={u.retired || u.id === me.id}>
                                         <Icon name="mail" size={18} />
                                     </button>
                                     <button
@@ -282,7 +283,7 @@ function Users({ onMessage }) {
                                         title={u.role === 'admin' ? 'Gỡ quyền quản trị' : 'Cấp quyền quản trị'}
                                         aria-label={u.role === 'admin' ? `Gỡ quyền quản trị của ${u.name}` : `Cấp quyền quản trị cho ${u.name}`}
                                         onClick={() => setRole(u, u.role === 'admin' ? 'user' : 'admin')}
-                                        disabled={u.id === me.id || busy === u.id}
+                                        disabled={u.retired || u.id === me.id || busy === u.id}
                                     >
                                         <Icon name={u.role === 'admin' ? 'star' : 'lock'} size={18} />
                                     </button>

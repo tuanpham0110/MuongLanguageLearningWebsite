@@ -22,7 +22,7 @@ npm run setup                          # cài thư viện cho backend + frontend
 cp backend/.env.example backend/.env   # rồi đặt JWT_SECRET (xem hướng dẫn trong file)
 npm run db:up                          # bật PostgreSQL (cổng 5434)
 npm run db:migrate                     # tạo bảng (áp các migration có sẵn)
-npm run db:seed                        # nạp nội dung bài học + tài khoản demo
+npm run db:seed                        # nạp nội dung bài học
 ```
 
 ## Chạy hằng ngày (2 cửa sổ terminal)
@@ -33,8 +33,8 @@ npm run dev:api    # backend  → http://localhost:4000/api
 npm run dev:web    # frontend → http://localhost:5173  (tự chuyển /api sang backend)
 ```
 
-Tài khoản demo: `demo@muonglab.vn` / `muonglab123`.
-Chưa cấu hình Gmail SMTP thì mã OTP đăng ký / quên mật khẩu được **in ra cửa sổ chạy backend**.
+Vào [Học thử 5 phút](http://localhost:5173/hoc-thu) để trải nghiệm mà không cần đăng nhập. Đăng ký tài khoản riêng để lưu tiến độ và dùng hạn mức AI riêng.
+Trong môi trường phát triển chưa cấu hình SMTP, mã OTP đăng ký và quên mật khẩu được **in ra cửa sổ chạy backend**.
 
 ## Kiểm thử
 
