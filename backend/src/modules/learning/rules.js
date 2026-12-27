@@ -45,7 +45,7 @@ export function gradeResponse(item, response) {
  *  - with a seed (lesson session) the order is stable while that session lasts,
  *  - without one (trial, review) it is different every time.
  */
-function seededRandom(seed) {
+export function seededRandom(seed) {
     let h = 2166136261;
     for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
     let a = h >>> 0;
