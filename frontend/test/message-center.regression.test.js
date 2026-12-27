@@ -2,33 +2,44 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hookHarness, nodes, textOf } from './helpers/hooks.js';
 
-test('message center separates channels and opening its list never clears unread counts', () => {
-    let refreshes = 0;
-    const counts = { community: 8, support: 2, admin: 4, total: 14, loaded: true, refresh() { refreshes++; } };
-    const document = new EventTarget();
-    const window = new EventTarget();
-    const h = hookHarness('../../src/components/MessageCenter.jsx', {
-        'react-router-dom': { Link: 'Link', useLocation: () => ({ pathname: '/phong-chat', search: '' }) },
-        './Icon.jsx': { __esModule: true, default: 'Icon' },
-        '../context/AuthContext.jsx': { useAuth: () => ({ user: { id: 'admin', role: 'admin' } }) },
-        '../context/MessageNotificationsContext.jsx': { useMessageNotifications: () => counts, OPEN_COMMUNITY_EVENT: 'open-room' },
-    }, { document, window });
-    let tree = h.render({});
-    nodes(tree, (node) => node.props.className?.includes('message-center__trigger'))[0].props.onClick();
-    tree = h.render({});
-    assert.equal(refreshes, 1);
-    const links = nodes(tree, (node) => node.type === 'Link');
-    assert.deepEqual(links.map((node) => node.props.to), ['/phong-chat', '/ho-tro', '/quan-tri?tab=support']);
-    assert.match(textOf(links[0]), /8 tin nhắn chưa đọc/);
-    assert.match(textOf(links[1]), /2 tin nhắn chưa đọc/);
-    assert.match(textOf(links[2]), /4 tin nhắn chưa đọc/);
-    assert.equal(counts.total, 14);
-    links[1].props.onClick();
-    assert.equal(nodes(h.render({}), (node) => node.props.role === 'dialog').length, 0);
-    assert.equal(counts.total, 14);
-    assert.equal(textOf(h.render({ count: 120 }, 'UnreadBadge')), '99+');
-    assert.equal(h.render({ count: 0 }, 'UnreadBadge'), null);
+test('the bell lists unread support messages and opening it never clears them', () => {
+    const counts = { support: 2, admin: 4 };
+    const stored = new Map();
+    const user = { id: 'u', role: 'admin' };
+    const h = hookHarness('../../src/components/NotificationBell.jsx', {
+        'react-router-dom': { Link: 'Link', useLocation: () => ({ key: 'here' }) },
+        '../context/MessageNotificationsContext.jsx': { useMessageNotifications: () => counts },
+    }, {
+        document: new EventTarget(),
+        localStorage: { getItem: (key) => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
+    });
+    const count = () => textOf(nodes(h.render({ user }), (node) => node.props.className === 'icon-btn__count'));
+    const links = () => nodes(h.render({ user }), (node) => node.type === 'Link');
+    const toggle = () => nodes(h.render({ user }), (node) => node.props.title === 'Thông báo')[0].props.onClick();
+    assert.equal(count(), '5');
+    toggle();
+    assert.deepEqual(links().slice(0, 2).map((node) => node.props.to), ['/ho-tro', '/quan-tri?tab=support']);
+    assert.match(textOf(links()[0]), /2 tin nhắn/);
+    assert.match(textOf(links()[1]), /4 tin nhắn/);
+
+    nodes(h.render({ user }), (node) => node.type === 'button' && textOf(node) === 'Đọc tất cả')[0].props.onClick();
+    assert.equal(count(), '2', 'only the news is marked as read');
+    links()[0].props.onClick();
+    assert.equal(links().length, 0, 'choosing an entry closes the list');
+    assert.equal(count(), '2', 'a message stays unread until its conversation is read');
+
+    user.role = 'user';
+    assert.equal(count(), '1', 'learners never see the admin inbox');
+    counts.support = 0;
+    assert.equal(count(), '');
     h.unmount();
+});
+
+test('unread badges hide at zero and stop counting at 99', () => {
+    const h = hookHarness('../../src/components/UnreadBadge.jsx');
+    assert.equal(textOf(h.render({ count: 120 })), '99+');
+    assert.equal(textOf(h.render({ count: 8 })), '8');
+    assert.equal(h.render({ count: 0 }), null);
 });
 
 test('the notification provider refreshes on support/community reads and removes listeners on unmount', () => {
