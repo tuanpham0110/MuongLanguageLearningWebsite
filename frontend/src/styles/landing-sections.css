@@ -1,0 +1,366 @@
+.lp.guest15 {
+    --gap15: clamp(var(--s-16), 6vw, var(--s-24));
+}
+.guest15 .hero {
+    padding-block: calc(var(--gap15) * 0.7) var(--gap15);
+}
+.guest15 .quick {
+    padding: var(--gap15) 0 0;
+}
+.guest15 .method {
+    padding: var(--gap15) 0;
+}
+.guest15 .method .lp-head,
+.route15 .lp-head {
+    margin: 0 auto clamp(24px, 3vw, 44px);
+    max-width: 760px;
+    text-align: center;
+}
+.guest15 .method .lp-head p,
+.route15 .lp-head p {
+    margin: 12px auto 0;
+    max-width: 620px;
+}
+.guest15 .mx14 {
+    padding-bottom: 0;
+}
+.guest15 .mx14 .nav14 {
+    margin: 26px auto 0;
+}
+.route15 {
+    margin: 0 0 var(--gap15, 72px);
+    scroll-margin-top: 98px;
+}
+.route15 .lp-head {
+    padding-inline: var(--s-5);
+}
+.track15 {
+    --view15: max(430px, calc(100svh - var(--head15, 73px)));
+    height: calc(var(--view15) + 210svh);
+    position: relative;
+}
+.pin15 {
+    position: sticky;
+    top: var(--head15, 73px);
+    width: 100%;
+    height: var(--view15);
+    overflow: hidden;
+    background: #123f2a;
+    isolation: isolate;
+}
+.panels15,
+.chapter15 {
+    position: absolute;
+    inset: 0;
+}
+.chapter15 {
+    --wash: #e8f7da;
+    background: var(--wash);
+    overflow: hidden;
+    will-change: transform;
+    box-shadow: 0 -10px 45px #10342129;
+}
+.ch151 {
+    --wash: #ddf3fe;
+}
+.ch152 {
+    --wash: #fff1d8;
+}
+.chapter15:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #123f2a;
+    opacity: calc(var(--away) * 0.32);
+}
+.scene15 {
+    position: absolute;
+    right: 0;
+    top: 0;
+    height: 100%;
+    width: 78%;
+    object-fit: cover;
+    object-position: 50% 50%;
+    mask-image: linear-gradient(90deg, transparent, #000 53%);
+    transform: translateY(calc(-11% * var(--rise))) scale(calc(1 + 0.14 * var(--rise) + 0.06 * var(--away)));
+}
+.ch151 .scene15 {
+    width: 54%;
+    object-fit: contain;
+    mask-image: linear-gradient(90deg, transparent, #000 14%, #000 98%, transparent);
+    right: 1%;
+}
+.animal15 {
+    position: absolute;
+    right: 8%;
+    width: 34%;
+    height: 65%;
+    bottom: 13%;
+    object-fit: contain;
+    filter: drop-shadow(0 14px 12px #14381a24);
+    transform: translateY(calc(26% * var(--rise) - 16% * var(--away))) rotate(calc(-6deg * var(--rise)));
+}
+.inner15 {
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    padding-bottom: 52px;
+}
+.info15 {
+    width: 48%;
+    text-align: left;
+    transform: translateY(calc(70px * var(--rise) - 42px * var(--away)));
+}
+.number15 {
+    display: inline-block;
+    padding: 9px 18px;
+    border-radius: 24px;
+    background: #ffffffea;
+    font-size: var(--type-body);
+    font-weight: var(--weight-bold);
+    color: var(--forest-800);
+}
+.info15 h3 {
+    color: var(--forest-950);
+    font-size: clamp(36px, 4.25vw, 72px);
+    line-height: 1.09;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+    margin: 24px 0 18px;
+}
+.info15 p {
+    font-size: clamp(18px, 1.5vw, 23px);
+    line-height: 1.55;
+    max-width: 23em;
+    text-wrap: pretty;
+    color: var(--forest-950);
+    margin: 0;
+}
+.info15 strong {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 28px;
+    font-size: var(--type-subtitle);
+    color: var(--forest-800);
+}
+.bar15 {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: clamp(24px, 5svh, 64px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.bar15 nav {
+    display: flex;
+    gap: 14px;
+}
+.bar15 button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--forest-800);
+    background: none;
+    border: 0;
+    padding: 12px 0;
+    font: 600 16px var(--font-display, sans-serif);
+    cursor: pointer;
+}
+.bar15 i {
+    width: 32px;
+    height: 5px;
+    border-radius: 6px;
+    background: #123f2a36;
+    transition:
+        width 0.4s,
+        background 0.3s;
+}
+.bar15 button[aria-current] i {
+    width: 88px;
+    background: var(--primary);
+}
+.bar15 button:hover i {
+    background: var(--forest-800);
+}
+@media (max-width: 960px) {
+    .guest15 .hero__grid {
+        gap: var(--s-8);
+    }
+    .route15 .info15 h3 {
+        font-size: 36px;
+    }
+    .bar15 button[aria-current] i {
+        width: 54px;
+    }
+}
+@media (max-width: 720px), (max-aspect-ratio: 4/5) {
+    .track15 {
+        --view15: max(550px, calc(100svh - var(--head15, 73px)));
+    }
+    .inner15 {
+        align-items: flex-start;
+        justify-content: center;
+        padding-top: clamp(24px, 5svh, 60px);
+    }
+    .info15 {
+        width: 100%;
+        text-align: center;
+        max-width: 570px;
+    }
+    .route15 .info15 h3 {
+        font-size: clamp(26px, 6vw, 42px);
+        margin: 12px 0;
+    }
+    .info15 p {
+        font-size: clamp(15px, 3.8vw, 20px);
+        margin: auto;
+        text-wrap: balance;
+    }
+    .info15 strong {
+        margin-top: var(--s-3);
+        justify-content: center;
+        font-size: var(--type-body);
+    }
+    .number15 {
+        padding: 6px 14px;
+        font-size: var(--type-label);
+    }
+    .scene15,
+    .ch151 .scene15 {
+        width: 100%;
+        top: auto;
+        bottom: 0;
+        height: 65%;
+        mask-image: linear-gradient(transparent, #000 32%);
+        right: 0;
+    }
+    .ch151 .scene15 {
+        height: 54%;
+        bottom: 9%;
+        object-fit: contain;
+        mask-image: linear-gradient(transparent, #000 12%, #000 91%, transparent);
+    }
+    .animal15 {
+        right: 15%;
+        width: 70%;
+        height: 44%;
+        bottom: 13%;
+    }
+    .bar15 {
+        bottom: 16px;
+        gap: var(--s-2);
+    }
+    .bar15 nav {
+        background: #fffffff2;
+        border-radius: 12px;
+        padding: 0 10px;
+        gap: 10px;
+    }
+    .bar15 button {
+        font-size: var(--type-note);
+        position: relative;
+        padding: 10px 3px 14px;
+    }
+    .bar15 i,
+    .bar15 button[aria-current] i {
+        position: absolute;
+        bottom: 7px;
+        width: 100%;
+        left: 0;
+        height: 3px;
+    }
+    .bar15 .btn {
+        font-size: var(--type-label);
+        padding: 8px 12px;
+        min-height: 44px;
+    }
+}
+@media (max-width: 700px) {
+    .guest15 .hero {
+        padding: 32px 0 48px;
+    }
+    .guest15 .method .lp-head {
+        padding-inline: 0;
+    }
+    .guest15 .quick {
+        padding-top: 48px;
+    }
+}
+@media (max-height: 540px) and (min-width: 721px) {
+    .info15 h3 {
+        font-size: 32px;
+        margin: 12px 0;
+    }
+    .info15 strong {
+        margin-top: 14px;
+    }
+    .info15 p {
+        font-size: var(--type-body);
+    }
+    .track15 {
+        --view15: max(350px, calc(100svh - var(--head15, 73px)));
+    }
+    .pin15 {
+        top: min(var(--head15), calc(100svh - var(--view15)));
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .bar15 i {
+        transition: none;
+    }
+}
+.info15 {
+    opacity: clamp(0, calc(1 - var(--rise) * 2.4 - var(--away) * 2.4), 1);
+}
+.bar15 {
+    padding-right: max(24px, calc(90px - (100vw - 1320px) / 2));
+}
+@media (max-width: 1320px) {
+    .bar15 {
+        padding-right: 96px;
+    }
+}
+@media (min-width: 721px) and (min-aspect-ratio: 4/5) {
+    .ch151 .scene15 {
+        height: 84%;
+        width: 51%;
+        right: 2.5%;
+        mask-image:
+            linear-gradient(90deg, transparent, #000 14%, #000 90%, transparent),
+            linear-gradient(transparent, #000 16%, #000 85%, transparent);
+        mask-composite: intersect;
+    }
+}
+@media (max-width: 720px), (max-aspect-ratio: 4/5) {
+    .bar15 {
+        padding-right: 88px;
+    }
+    .bar15 nav {
+        gap: 6px;
+    }
+    .bar15 .btn {
+        min-width: 0;
+        white-space: nowrap;
+    }
+}
+@media (max-width: 360px) {
+    .bar15 {
+        padding: 0 82px 0 10px;
+        gap: var(--s-1);
+    }
+    .bar15 nav {
+        padding: 0 6px;
+        gap: var(--s-1);
+    }
+    .bar15 .btn {
+        padding: 6px 9px;
+        font-size: var(--type-note);
+        gap: 3px;
+    }
+    .bar15 .btn svg {
+        display: none;
+    }
+}

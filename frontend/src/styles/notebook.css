@@ -1,0 +1,72 @@
+.pick23 {
+    position: relative;
+    min-width: 0;
+}
+.original-book .dict__bar .pick23 button.select {
+    font-family: inherit;
+    text-align: left;
+    overflow: hidden;
+    white-space: nowrap;
+    cursor: pointer;
+    color: var(--action-outline-fg);
+    outline: none;
+    transition: background-color 0.13s ease;
+}
+.original-book .dict__bar .pick23 button.select:focus-visible {
+    outline: 2px solid var(--forest-700);
+    outline-offset: 2px;
+}
+.pick23 .menu23 {
+    position: absolute;
+    z-index: 50;
+    left: 0;
+    min-width: 100%;
+    width: max-content;
+    max-width: min(260px, 80vw);
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px #123f2a1c;
+    padding: var(--s-2);
+}
+.pick23:last-child .menu23 {
+    left: auto;
+    right: 0;
+}
+.pick23 [role='option'] {
+    display: flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 6px 10px;
+    gap: 10px;
+    border-radius: 6px;
+    color: var(--forest-950);
+    font-size: var(--type-compact);
+    cursor: pointer;
+    transition: background-color 0.13s ease;
+    user-select: none;
+}
+.pick23 [aria-selected='true'] {
+    background: var(--leaf-50);
+    font-weight: var(--weight-medium);
+    color: var(--forest-800);
+}
+.pick23 [aria-selected='true']:after {
+    content: '✓';
+    margin-left: auto;
+    color: var(--forest-800);
+}
+@media (hover: hover) {
+    .original-book .dict__bar .pick23 button.select:hover,
+    .pick23 [role='option']:hover {
+        background-color: var(--action-outline-bg-hover);
+    }
+}
+.original-book .dict__bar .pick23 button.select:is(:active, [aria-expanded='true']),
+.pick23 [role='option']:active,
+.pick23 button:focus-visible + .menu23:not(:hover) .cursor23 {
+    background-color: var(--action-outline-bg-active);
+    transition-duration: 0s;
+}
