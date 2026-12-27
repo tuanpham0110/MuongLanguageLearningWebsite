@@ -80,7 +80,7 @@ test('uploads are typed from their bytes, not their name', () => {
 });
 
 const C = {
-    STAGES: [{ lessons: [{ id: 1, title: 'Bài một', published: true }, { id: 2, title: 'Nháp', published: false }] }],
+    STAGES: [{ lessons: [{ id: 1, number: 1, title: 'Bài một', published: true }, { id: 2, title: 'Nháp', published: false }] }],
     VOCABULARY: [
         { id: 'pon', word: 'pổn', meaning: 'bốn', topic: 'Số', lessonId: 1, pronunciation: null },
         { id: 'pa', word: 'pa', meaning: 'ba', topic: 'Số', lessonId: 2 },
@@ -93,7 +93,7 @@ test('dictionary: exact spelling first, tone-less search is flagged approximate,
     const exact = searchDictionary(C, { q: 'pổn' });
     assert.equal(exact.items[0].text, 'pổn');
     assert.equal(exact.items[0].approximate, false);
-    assert.deepEqual(exact.items[0].lesson, { id: 1, title: 'Bài một' });
+    assert.deepEqual(exact.items[0].lesson, { id: 1, number: 1, title: 'Bài một' });
 
     const bare = searchDictionary(C, { q: 'pon' });
     assert.equal(bare.items[0].text, 'pổn');

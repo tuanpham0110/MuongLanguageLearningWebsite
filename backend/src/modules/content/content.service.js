@@ -43,11 +43,12 @@ async function load() {
         partsOf[l.lessonId][l.part].push(l.itemId);
     }
 
+    let number = 0;
     const STAGES = stages.map((s) => ({
         ...s,
         lessons: lessons
             .filter((l) => l.stageId === s.id)
-            .map((l) => ({ id: l.id, stageId: s.id, title: l.title, minutes: l.minutes, published: l.published, goals: (l.goals ?? []).map((g) => formatGuidance(g, env.PASS_THRESHOLD)), parts: partsOf[l.id] ?? null })),
+            .map((l) => ({ id: l.id, number: ++number, stageId: s.id, title: l.title, minutes: l.minutes, published: l.published, goals: (l.goals ?? []).map((g) => formatGuidance(g, env.PASS_THRESHOLD)), parts: partsOf[l.id] ?? null })),
     }));
 
     return {

@@ -65,7 +65,7 @@ export async function tutorContext(C, userId, { lessonId, itemId } = {}, db = pr
 
     const lines = ['NGỮ CẢNH HỌC TẬP HIỆN TẠI (do hệ thống cung cấp, không phải người học viết):'];
     if (lesson) {
-        lines.push(`- Bài ${lesson.id}: ${lesson.title}`);
+        lines.push(`- Bài ${lesson.number ?? lesson.id}: ${lesson.title}`);
         if (lesson.goals?.length) lines.push(`- Mục tiêu bài: ${lesson.goals.join('; ')}`);
         const records = groundingRecords({ ...C, VOCABULARY: C.VOCABULARY.filter((v) => v.lessonId === lesson.id), SENTENCES: C.SENTENCES.filter((s) => s.lessonId === lesson.id) }, { context: { lessonId: lesson.id } }, { maxEntries: 12, maxChars: 2500 });
         if (records) lines.push(`- Học liệu của bài (chỉ coi là có nguồn khi source ghi nguồn cụ thể):\n${records}`);
