@@ -1,8 +1,9 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
+import { useState, useEffect, useRef, useCallback, Fragment } from 'react';
+import { createPortal } from 'react-dom';
 import Icon from './Icon.jsx';
-import { askTutor } from '../services/ai/tutor.js';
-import { CHAT_KEY as STORE_KEY } from '../services/api.js';
 import useMeta from '../hooks/useMeta.js';
+import { askTutor } from '../services/ai/tutor.js';
+import { CHAT_KEY } from '../services/api.js';
 
 export const OPEN_CHAT_EVENT = 'muonglab:open-chat';
 
@@ -18,24 +19,23 @@ const SUGGESTIONS = ['“ếm” nghĩa là gì?', 'Đếm từ 1 đến 4 bằn
 
 const WELCOME = {
     role: 'model',
-    text: 'Chào bạn! Mình là **Ếch Mường** – trợ lý học tập của MUONGLAB. Bạn có thể hỏi mình về từ vựng, cách phát âm, cách học hoặc cách dùng các tính năng nhé.',
+    text: 'Chào bạn! Mình là **Ếch Mường** - trợ lý học tập của MUONGLAB. Bạn có thể hỏi mình về từ vựng, cách phát âm, cách học hoặc cách dùng các tính năng nhé.',
 };
 
 function loadChat() {
     try {
-        const raw = sessionStorage.getItem(STORE_KEY);
+        const raw = sessionStorage.getItem(CHAT_KEY);
         const list = raw ? JSON.parse(raw) : null;
         return Array.isArray(list) && list.length ? list : [WELCOME];
     } catch {
         return [WELCOME];
     }
 }
+
 function saveChat(list) {
     try {
-        sessionStorage.setItem(STORE_KEY, JSON.stringify(list.slice(-40)));
-    } catch {
-        /* ignore */
-    }
+        sessionStorage.setItem(CHAT_KEY, JSON.stringify(list.slice(-40)));
+    } catch {}
 }
 
 /* Minimal, safe markdown: **bold**, *italic*, `code`, bullet / numbered lists. No HTML injection. */
@@ -56,6 +56,7 @@ function inline(text) {
     if (last < text.length) out.push(text.slice(last));
     return out;
 }
+
 function Markdown({ text }) {
     const blocks = [];
     let list = null;
@@ -73,19 +74,31 @@ function Markdown({ text }) {
         list = null;
         if (line.trim()) blocks.push(line.replace(/^#+\s*/, ''));
     });
-    return blocks.map((b, i) =>
-        typeof b === 'string' ? (
-            <p key={i}>{inline(b)}</p>
+    return blocks.map((b, index) =>
+        typeof b == 'string' ? (
+            <p key={index}>{inline(b)}</p>
         ) : (
-            <Fragment key={i}>
+            <Fragment key={index}>
                 {b.ordered ? (
-                    <ol>{b.items.map((it, j) => <li key={j}>{inline(it)}</li>)}</ol>
+                    <ol>
+                        {b.items.map((it, j) => (
+                            <li key={j}>{inline(it)}</li>
+                        ))}
+                    </ol>
                 ) : (
-                    <ul>{b.items.map((it, j) => <li key={j}>{inline(it)}</li>)}</ul>
+                    <ul>
+                        {b.items.map((it, j) => (
+                            <li key={j}>{inline(it)}</li>
+                        ))}
+                    </ul>
                 )}
             </Fragment>
         )
     );
+}
+
+function FloatingPanel(props) {
+    return createPortal(<section {...props} />, document.body);
 }
 
 /**
@@ -133,7 +146,8 @@ export default function ChatBox({ floating = true } = {}) {
                         signal: ctrl.signal,
                         context,
                         onToken: (full) => {
-                            if (abortRef.current === ctrl && !ctrl.signal.aborted) setMessages([...history, { role: 'model', text: full, pending: true }]);
+                            if (abortRef.current === ctrl && !ctrl.signal.aborted)
+                                setMessages([...history, { role: 'model', text: full, pending: true }]);
                         },
                     }
                 );
@@ -143,8 +157,10 @@ export default function ChatBox({ floating = true } = {}) {
                 if (abortRef.current !== ctrl) return;
                 if (e.name === 'AbortError') {
                     setMessages((list) => {
-                        const lastMsg = list[list.length - 1];
-                        return lastMsg?.text ? list.map((m, i) => (i === list.length - 1 ? { role: 'model', text: m.text, incomplete: true } : m)) : list.slice(0, -1);
+                        const last = list[list.length - 1];
+                        if (last?.text)
+                            return list.map((m, i) => (i === list.length - 1 ? { role: 'model', text: m.text, incomplete: true } : m));
+                        return list.slice(0, -1);
                     });
                 } else {
                     setMessages(history);
@@ -191,11 +207,14 @@ export default function ChatBox({ floating = true } = {}) {
         return () => document.removeEventListener('keydown', esc);
     }, [open]);
 
-    useEffect(() => () => {
-        const ctrl = abortRef.current;
-        abortRef.current = null;
-        ctrl?.abort();
-    }, []);
+    useEffect(
+        () => () => {
+            const ctrl = abortRef.current;
+            abortRef.current = null;
+            ctrl?.abort();
+        },
+        []
+    );
 
     function reset() {
         const ctrl = abortRef.current;
@@ -208,7 +227,6 @@ export default function ChatBox({ floating = true } = {}) {
     }
 
     const onlyWelcome = messages.length === 1;
-
     return (
         <>
             {floating && (
@@ -224,22 +242,28 @@ export default function ChatBox({ floating = true } = {}) {
                     {!open && <span className="chat-fab__tag">Hỏi AI</span>}
                 </button>
             )}
-
             {open && (
-                <section id="ai-chat" className="chat" role="dialog" aria-label="Trợ lý AI Ếch Mường">
+                <FloatingPanel id="ai-chat" className="chat" role="dialog" aria-label="Trợ lý AI Ếch Mường">
                     <header className="chat__head">
-                        <img src="/assets/mascot-cheer.webp" alt="" className="chat__avatar" />
+                        <Icon name="sparkle" size={24} />
                         <div className="chat__who">
                             <strong>Ếch Mường</strong>
                             <span>
-                                <i className={`chat__dot ${aiConfigured ? '' : 'is-off'}`} /> {aiConfigured ? 'Trợ lý AI · Sẵn sàng' : meta ? 'Chưa được bật' : 'Đang kết nối…'}
+                                <i className={`chat__dot ${aiConfigured ? '' : 'is-off'}`} />{' '}
+                                {aiConfigured ? 'Trợ lý AI · Sẵn sàng' : meta ? 'Chưa được bật' : 'Đang kết nối…'}
                             </span>
                         </div>
-                        <button type="button" className="chat__icon" onClick={reset} title="Cuộc trò chuyện mới" aria-label="Cuộc trò chuyện mới">
-                            <Icon name="refresh" size={18} />
+                        <button
+                            type="button"
+                            className="chat__icon"
+                            onClick={reset}
+                            title="Cuộc trò chuyện mới"
+                            aria-label="Cuộc trò chuyện mới"
+                        >
+                            <Icon name="refresh" size={20} />
                         </button>
                         <button type="button" className="chat__icon" onClick={() => setOpen(false)} aria-label="Đóng">
-                            <Icon name="x" size={18} />
+                            <Icon name="x" size={20} />
                         </button>
                     </header>
 
@@ -255,7 +279,7 @@ export default function ChatBox({ floating = true } = {}) {
                                             <i />
                                         </span>
                                     ) : m.role === 'model' ? (
-                                        <Markdown text={m.text} />
+                                        <Markdown text={m.text.replace(/[\u2012-\u2015]/g, '-')} />
                                     ) : (
                                         <p>{m.text}</p>
                                     )}
@@ -265,16 +289,8 @@ export default function ChatBox({ floating = true } = {}) {
 
                         {meta && !aiConfigured && (
                             <div className="chat__setup">
-                                <Icon name="info" size={18} />
-                                <p>
-                                    Trợ lý AI chưa được bật trên máy chủ.
-                                    {import.meta.env.DEV && (
-                                        <>
-                                            {' '}
-                                            Thêm <code>GEMINI_API_KEY</code> vào <code>backend/.env</code> rồi khởi động lại backend.
-                                        </>
-                                    )}
-                                </p>
+                                <Icon name="info" size={20} />
+                                <p>Trợ lý AI chưa được bật trên máy chủ.</p>
                             </div>
                         )}
 
@@ -284,7 +300,7 @@ export default function ChatBox({ floating = true } = {}) {
                                 <span>{error.message}</span>
                                 {error.retry && (
                                     <button type="button" className="chat__retry" onClick={() => send(error.retry, { retry: true })}>
-                                        <Icon name="refresh" size={14} /> Thử lại
+                                        <Icon name="refresh" size={16} /> Thử lại
                                     </button>
                                 )}
                             </div>
@@ -303,12 +319,17 @@ export default function ChatBox({ floating = true } = {}) {
 
                     {context && (
                         <div className="chat__context">
-                            <Icon name="book" size={14} />
+                            <Icon name="book" size={16} />
                             <span>
                                 Đang hỏi về: <strong>{context.label}</strong>
                             </span>
-                            <button type="button" className="chat__icon" onClick={() => setContext(null)} aria-label="Bỏ ngữ cảnh, hỏi chung">
-                                <Icon name="x" size={14} />
+                            <button
+                                type="button"
+                                className="chat__icon"
+                                onClick={() => setContext(null)}
+                                aria-label="Bỏ ngữ cảnh, hỏi chung"
+                            >
+                                <Icon name="x" size={16} />
                             </button>
                         </div>
                     )}
@@ -336,17 +357,22 @@ export default function ChatBox({ floating = true } = {}) {
                             aria-label="Nhập câu hỏi"
                         />
                         {busy ? (
-                            <button type="button" className="chat__send is-stop" onClick={() => abortRef.current?.abort()} aria-label="Dừng trả lời">
-                                <Icon name="stop" size={18} />
+                            <button
+                                type="button"
+                                className="chat__send is-stop"
+                                onClick={() => abortRef.current?.abort()}
+                                aria-label="Dừng trả lời"
+                            >
+                                <Icon name="stop" size={20} />
                             </button>
                         ) : (
                             <button type="submit" className="chat__send" disabled={!input.trim() || !aiConfigured} aria-label="Gửi">
-                                <Icon name="arrow-right" size={18} />
+                                <Icon name="arrow-right" size={20} />
                             </button>
                         )}
                     </form>
                     <p className="chat__note">AI có thể sai. Từ tiếng Mường chưa kiểm chứng sẽ được ghi chú rõ.</p>
-                </section>
+                </FloatingPanel>
             )}
         </>
     );
