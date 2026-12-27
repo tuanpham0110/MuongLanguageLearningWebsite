@@ -80,7 +80,7 @@ test('uploads are typed from their bytes, not their name', () => {
 });
 
 const C = {
-    STAGES: [{ lessons: [{ id: 1, title: 'Bài một', published: true }, { id: 2, title: 'Nháp', published: false }] }],
+    STAGES: [{ lessons: [{ id: 1, number: 1, title: 'Bài một', published: true }, { id: 2, title: 'Nháp', published: false }] }],
     VOCABULARY: [
         { id: 'pon', word: 'pổn', meaning: 'bốn', topic: 'Số', lessonId: 1, pronunciation: null },
         { id: 'pa', word: 'pa', meaning: 'ba', topic: 'Số', lessonId: 2 },
