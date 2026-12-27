@@ -1,31 +1,39 @@
 import { prisma } from '../../lib/prisma.js';
 import { badRequest, notFound } from '../../lib/errors.js';
 import { getContent } from '../content/content.service.js';
-import { gradeResponse, isEarlyReview, itemLabel, publicItem, revealed, scheduleCard } from '../learning/rules.js';
+import { allLessons, gradeResponse, isEarlyReview, itemLabel, lessonNumber, publicItem, revealed, scheduleCard } from '../learning/rules.js';
 import { bumpDaily, toCard } from '../learning/state.js';
 import { learnerTransaction } from '../learning/transaction.js';
 import { assertReviewToken, reviewToken } from './token.js';
 
+/** The number learners see for a lesson; a card keeps its lesson id even if the course is reordered. */
+function numbersOf(C) {
+    const numbers = new Map(allLessons(C).map((l) => [l.id, lessonNumber(l)]));
+    return (card) => numbers.get(card.lessonId) ?? card.lessonId;
+}
+
 export const reviewService = {
     async queue(userId, { scope = 'due', itemIds } = {}) {
         const C = await getContent();
+        const numberOf = numbersOf(C);
         const rows = await prisma.reviewCard.findMany({ where: { userId, mastered: false } });
         const now = Date.now();
         let cards = rows.map(toCard).filter((c) => C.ITEMS[c.itemId]);
         if (itemIds?.length) cards = cards.filter((c) => itemIds.includes(c.itemId));
         else if (scope === 'due') cards = cards.filter((c) => c.due <= now);
-        return cards.sort((a, b) => a.due - b.due).map((c) => ({ ...c, reviewToken: reviewToken(userId, c, C.ITEMS[c.itemId]), label: itemLabel(C, c.itemId), item: publicItem(C, c.itemId) }));
+        return cards.sort((a, b) => a.due - b.due).map((c) => ({ ...c, lessonNumber: numberOf(c), reviewToken: reviewToken(userId, c, C.ITEMS[c.itemId]), label: itemLabel(C, c.itemId), item: publicItem(C, c.itemId) }));
     },
 
     async list(userId) {
         const C = await getContent();
         const now = Date.now();
+        const numberOf = numbersOf(C);
         const rows = await prisma.reviewCard.findMany({ where: { userId } });
         return rows
             .map(toCard)
             .filter((c) => C.ITEMS[c.itemId])
             .sort((a, b) => a.mastered - b.mastered || (a.due ?? Infinity) - (b.due ?? Infinity))
-            .map((c) => ({ ...c, isDue: !c.mastered && c.due <= now, label: itemLabel(C, c.itemId), partTitle: C.PARTS[c.part].title }));
+            .map((c) => ({ ...c, lessonNumber: numberOf(c), isDue: !c.mastered && c.due <= now, label: itemLabel(C, c.itemId), partTitle: C.PARTS[c.part].title }));
     },
 
     async answer(userId, itemId, response, token) {
