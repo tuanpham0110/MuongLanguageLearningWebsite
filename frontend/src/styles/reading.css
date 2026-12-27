@@ -1,0 +1,219 @@
+.handbook172 .v-library > header {
+    grid-template-columns: 1fr;
+}
+.handbook172 .v-library .scene {
+    margin: 0;
+    min-height: 218px;
+    border-radius: 12px;
+}
+.handbook172 .v-library .scene > div {
+    max-width: 65%;
+    padding: 28px 32px;
+}
+.handbook172 .v-library .scene h2,
+.handbook172 .guide > header h1,
+.handbook172 .guide__copy h2,
+.handbook172 .hb-line h2,
+.handbook172 .hb-read h1 {
+    font-family: inherit;
+    font-weight: var(--weight-bold);
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    color: var(--forest-950);
+}
+.handbook172 .v-library .scene h2 {
+    font-size: 32px;
+    margin: 8px 0;
+}
+.handbook172 .guide > header {
+    display: grid;
+    justify-items: start;
+    gap: var(--s-2);
+    margin: 16px 0 24px;
+}
+.handbook172 .guide > header h1 {
+    font-size: 36px;
+}
+.handbook172 .guide > header .readTime173,
+.handbook172 .scene .readTime173 {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    font: 500 14px/20px var(--font-body);
+    color: var(--muted);
+}
+.handbook172 .scene .readTime173 {
+    margin: 0 0 20px;
+}
+.handbook172 .guide__place {
+    min-height: 480px;
+    padding: 40px 36px 64px 27%;
+    align-items: center;
+}
+.handbook172 .guide__bubble {
+    padding: 32px 36px;
+    min-height: 364px;
+    min-width: 0;
+}
+.handbook172 .guide__copy h2 {
+    font-size: 26px;
+    margin: 8px 0 16px;
+}
+.handbook172 .guide__copy h2 ~ p {
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--ink);
+    margin: 0 0 12px;
+    max-width: 64ch;
+}
+.handbook172 .guide__step {
+    margin: 0;
+    color: var(--forest-800);
+}
+.handbook172 .guide__actions {
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+    gap: var(--s-3);
+    align-items: center;
+    flex-wrap: wrap;
+}
+.handbook172 .guide__actions .btn {
+    min-width: 144px;
+    min-height: 44px;
+    padding: 6px 16px;
+    font-size: var(--type-label);
+    margin: 0;
+}
+.handbook172 .guide__dots button {
+    width: 44px;
+}
+.handbook172 .guide > footer {
+    margin-top: var(--s-3);
+}
+.handbook172 .hb-line h2 {
+    font-size: 22px;
+}
+.handbook172 .hb-list .hb-row strong,
+.handbook172 .hb-list .hb-source strong {
+    font-size: var(--type-body);
+    font-weight: var(--weight-medium);
+}
+.handbook172 .hb-list .hb-save {
+    position: static;
+    flex: none;
+}
+.handbook172 .hb .back-link {
+    margin: 0 0 8px;
+}
+.handbook172 .hb-read__bar {
+    flex-wrap: wrap;
+}
+.handbook172 .hb-read__bar .back-link {
+    min-width: 0;
+    white-space: normal;
+    text-align: left;
+}
+.handbook172 .guide__copy,
+.handbook172 .guide > header h1 {
+    overflow-wrap: anywhere;
+}
+@container (max-width:940px) {
+    .handbook172 .guide__place {
+        padding: 24px 20px 48px 23%;
+        min-height: 420px;
+    }
+    .handbook172 .guide__bubble {
+        padding: var(--s-6);
+    }
+    .handbook172 .guide__frog {
+        width: 20%;
+    }
+    .handbook172 .guide__actions .btn {
+        min-width: 128px;
+        padding-inline: var(--s-3);
+    }
+    .handbook172 .guide__dots button {
+        width: 32px;
+    }
+}
+@container (max-width:740px) {
+    .handbook172 .guide__actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s-2);
+        padding-top: 8px;
+    }
+    .handbook172 .guide__actions .btn {
+        min-width: 0;
+        width: 100%;
+        padding-inline: 6px;
+        gap: 5px;
+    }
+    .handbook172 .guide__actions .btn:last-child {
+        grid-column: 2;
+    }
+    .handbook172 .guide__dots {
+        grid-column: 1/-1;
+        width: 100%;
+        margin: 0;
+    }
+    .handbook172 .guide__dots button {
+        flex: 1;
+        height: 32px;
+    }
+    .handbook172 .guide__copy h2 {
+        font-size: 22px;
+    }
+    .handbook172 .guide__copy h2 ~ p {
+        font-size: var(--type-body);
+    }
+    .handbook172 .v-library .scene > div {
+        max-width: 100%;
+    }
+}
+@container (max-width:640px) {
+    .handbook172 .guide__place {
+        min-height: 0;
+        padding: 12px 12px 130px;
+    }
+    .handbook172 .guide__bubble {
+        min-height: 0;
+        padding: var(--s-5);
+    }
+    .handbook172 .guide__frog {
+        width: auto;
+        max-height: 120px;
+    }
+    .handbook172 .guide > header {
+        margin: 12px 0 16px;
+    }
+    .handbook172 .guide > header h1,
+    .handbook172 .v-library .scene h2 {
+        font-size: 26px;
+    }
+    .handbook172 .v-library .scene > div {
+        padding: 20px 20px 0;
+    }
+    .handbook172 .v-libtop .dict__search {
+        flex-basis: 100%;
+    }
+    .handbook172 .v-library .v-tabs {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .handbook172 .v-library .v-tabs button {
+        padding-inline: 2px;
+    }
+}
+@container (max-width:335px) {
+    .handbook172 .guide__bubble {
+        padding: 14px;
+    }
+    .handbook172 .guide__actions .btn {
+        font-size: var(--type-note);
+    }
+    .handbook172 .guide__actions .btn .icon {
+        display: none;
+    }
+}

@@ -1,0 +1,43 @@
+.handbook172 .hb-read__foot {
+    max-width: 72ch;
+    width: 100%;
+    gap: var(--s-3);
+    align-items: center;
+}
+.handbook172 .hb-read__foot .btn {
+    min-height: 44px;
+    min-width: 136px;
+    padding: 8px 16px;
+    gap: var(--s-2);
+    font-size: var(--type-label);
+    line-height: 20px;
+}
+.handbook172 .hb-read__foot .btn .icon {
+    width: 18px;
+    height: 18px;
+}
+.handbook172 :is(.hb-read__bar, .hb) .back-link {
+    min-height: 44px;
+    color: var(--forest-800);
+}
+.handbook172 :is(.hb-read__bar, .hb) button.back-link:hover {
+    color: var(--clay-600);
+}
+.handbook172 :is(.hb-read__bar, .hb) button.back-link:is(:active, [data-ml-down]) {
+    color: var(--clay-700);
+}
+.handbook172 .back-link .icon {
+    color: inherit;
+}
+@media (max-width: 480px) {
+    .handbook172 .hb-read__foot {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s-2);
+    }
+    .handbook172 .hb-read__foot .btn {
+        padding-inline: 6px;
+        min-width: 0;
+        gap: 6px;
+    }
+}
