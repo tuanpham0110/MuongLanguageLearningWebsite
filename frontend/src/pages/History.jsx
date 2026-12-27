@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, EmptyState, ErrorState, Skeleton } from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
-import { learning } from '../services/api.js';
+import { Button, EmptyState, ErrorState, Skeleton } from '../components/ui.jsx';
 import useAsync from '../hooks/useAsync.js';
+import { learning } from '../services/api.js';
 
 const FILTERS = [
     { key: 'all', label: 'Tất cả', test: () => true },
@@ -12,6 +12,7 @@ const FILTERS = [
 ];
 
 const DAY = 86400000;
+
 const startOfDay = (t) => new Date(t).setHours(0, 0, 0, 0);
 
 function dayLabel(ts) {
@@ -20,27 +21,28 @@ function dayLabel(ts) {
     if (diff === 1) return 'Hôm qua';
     return new Date(ts).toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 }
+
 const timeOf = (ts) => new Date(ts).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 
 function duration(sec) {
-    if (!sec) return null;
-    if (sec < 60) return `${sec} giây`;
-    return `${Math.round(sec / 60)} phút`;
+    if (sec) {
+        if (sec < 60) return `${sec} giây`;
+        return `${Math.round(sec / 60)} phút`;
+    }
+    return null;
 }
 
-/** "Nghe 3/3 · Ghép câu 1/2 · Nói 2/2" */
-function breakdown(parts) {
-    const out = [];
-    if (parts?.listen?.total) out.push(`Nghe ${parts.listen.correct}/${parts.listen.total}`);
-    if (parts?.build?.total) out.push(`Ghép câu ${parts.build.correct}/${parts.build.total}`);
-    if (parts?.shadow?.total) out.push(`Nói ${parts.shadow.practiced}/${parts.shadow.total}`);
-    return out.join(' · ');
+function skillScores(parts) {
+    const scores = [];
+    if (parts?.listen?.total) scores.push(`Nghe ${parts.listen.correct}/${parts.listen.total}`);
+    if (parts?.build?.total) scores.push(`Ghép câu ${parts.build.correct}/${parts.build.total}`);
+    if (parts?.shadow?.total) scores.push(`Nói ${parts.shadow.practiced}/${parts.shadow.total}`);
+    return scores.join(' · ');
 }
 
 export default function History() {
     const { data, error, loading, reload } = useAsync(() => learning.history(), []);
     const [filter, setFilter] = useState('all');
-
     const stats = useMemo(() => {
         if (!data?.length) return null;
         const passed = data.filter((a) => a.passed).length;
@@ -52,7 +54,6 @@ export default function History() {
             lessons: new Set(data.filter((a) => a.passed).map((a) => a.lessonId)).size,
         };
     }, [data]);
-
     const groups = useMemo(() => {
         const test = FILTERS.find((f) => f.key === filter).test;
         const map = new Map();
@@ -63,19 +64,17 @@ export default function History() {
         }
         return [...map.entries()].sort((a, b) => b[0] - a[0]);
     }, [data, filter]);
-
     return (
-        <div className="hist">
+        <div data-component="History/Overview" className="hist">
             <header className="page-head">
                 <div>
                     <h1>Lịch sử học</h1>
                     <p>Kết quả từng lần làm bài của bạn, mới nhất ở trên cùng.</p>
                 </div>
-                <Button to="/bai-hoc" variant="green" iconRight="arrow-right">
+                <Button to="/bai-hoc" variant="primary" iconRight="arrow-right">
                     Học tiếp
                 </Button>
             </header>
-
             {error ? (
                 <ErrorState onRetry={reload}>{error.message}</ErrorState>
             ) : loading && !data ? (
@@ -87,21 +86,7 @@ export default function History() {
                     </div>
                     <Skeleton h={320} r={18} />
                 </>
-            ) : !data.length ? (
-                <div className="panel">
-                    <EmptyState
-                        title="Chưa có lần làm bài nào"
-                        art="/assets/mascot-book.webp"
-                        action={
-                            <Button to="/bai-hoc" variant="green" iconRight="arrow-right">
-                                Bắt đầu bài đầu tiên
-                            </Button>
-                        }
-                    >
-                        Mỗi lần bạn hoàn thành một bài học, điểm số và chi tiết từng phần sẽ được lưu lại ở đây.
-                    </EmptyState>
-                </div>
-            ) : (
+            ) : data.length ? (
                 <>
                     <ul className="hist-stats" aria-label="Tổng kết">
                         <li>
@@ -119,9 +104,7 @@ export default function History() {
                             </span>
                             <div>
                                 <strong>{stats.passRate}%</strong>
-                                <span>
-                                    lượt đạt · {stats.lessons} bài đã qua
-                                </span>
+                                <span>lượt đạt · {stats.lessons} bài đã qua</span>
                             </div>
                         </li>
                         <li>
@@ -143,15 +126,19 @@ export default function History() {
                             </div>
                         </li>
                     </ul>
-
                     <div className="chips" role="tablist" aria-label="Lọc kết quả">
                         {FILTERS.map((f) => (
-                            <button key={f.key} role="tab" aria-selected={filter === f.key} className="chip" onClick={() => setFilter(f.key)}>
+                            <button
+                                key={f.key}
+                                role="tab"
+                                aria-selected={filter === f.key}
+                                className="chip"
+                                onClick={() => setFilter(f.key)}
+                            >
                                 {f.label} ({data.filter(f.test).length})
                             </button>
                         ))}
                     </div>
-
                     {groups.length === 0 ? (
                         <p className="muted hist__none">Không có lượt làm bài nào trong mục này.</p>
                     ) : (
@@ -162,13 +149,13 @@ export default function History() {
                                     {list.map((a) => (
                                         <li key={a.id}>
                                             <span className={`score-chip ${a.passed ? 'is-pass' : 'is-fail'}`}>{a.score}%</span>
-                                            <Link to={`/bai-hoc/${a.lessonId}`} className="history__main">
+                                            <Link to={`/hoc/${a.lessonId}`} className="history__main">
                                                 <strong>
-                                                    Bài {a.lessonId}: {a.title}
+                                                    Bài {a.number ?? a.lessonId}: {a.title}
                                                 </strong>
                                                 <small>
                                                     {a.passed ? 'Đạt' : 'Chưa đạt'}
-                                                    {breakdown(a.parts) && ` · ${breakdown(a.parts)}`}
+                                                    {skillScores(a.parts) && ` · ${skillScores(a.parts)}`}
                                                     {duration(a.durationSec) && ` · ${duration(a.durationSec)}`}
                                                 </small>
                                             </Link>
@@ -181,6 +168,20 @@ export default function History() {
                     )}
                     {data.length >= 100 && <p className="muted small hist__none">Hiển thị 100 lượt làm bài gần nhất.</p>}
                 </>
+            ) : (
+                <div className="panel">
+                    <EmptyState
+                        title="Chưa có lần làm bài nào"
+                        mood="study"
+                        action={
+                            <Button to="/bai-hoc" variant="primary" iconRight="arrow-right">
+                                Bắt đầu bài đầu tiên
+                            </Button>
+                        }
+                    >
+                        Mỗi lần bạn hoàn thành một bài học, điểm số và chi tiết từng phần sẽ được lưu lại ở đây.
+                    </EmptyState>
+                </div>
             )}
         </div>
     );

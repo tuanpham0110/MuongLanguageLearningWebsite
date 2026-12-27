@@ -1,14 +1,17 @@
-import { useEffect, useState } from 'react';
-import { Button, ErrorState, Skeleton, TextField } from '../components/ui.jsx';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
+import { Button, ErrorState, Skeleton, TextField } from '../components/ui.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import { auth, learning } from '../services/api.js';
 import useAsync from '../hooks/useAsync.js';
+import ProgressPanel from './account/ProgressPanel.jsx';
 import { FormAlert, PasswordMeter, validatePassword } from './auth/shared.jsx';
+import { auth, learning } from '../services/api.js';
+import { GOAL_EVENT } from '../utils/learning.js';
 
-const GOALS = [
+export const GOALS = [
     { value: 5, label: '5 câu', note: 'Nhẹ nhàng' },
     { value: 10, label: '10 câu', note: 'Đều đặn' },
     { value: 20, label: '20 câu', note: 'Chăm chỉ' },
@@ -72,27 +75,21 @@ function ProfileCard({ me }) {
                         </span>
                     </div>
                 </div>
-                <div className="acct-label">
-                    <span>Họ và tên</span>
-                    <TextField
-                        label="Họ và tên"
-                        icon="user"
-                        autoComplete="name"
-                        value={name}
-                        maxLength={80}
-                        onChange={(e) => {
-                            setName(e.target.value);
-                            setError('');
-                        }}
-                        error={error}
-                    />
-                </div>
-                <div className="acct-label">
-                    <span>Email đăng nhập</span>
-                    <TextField label="Email" icon="mail" type="email" value={user?.email ?? ''} disabled readOnly hint="Email dùng để đăng nhập và không thay đổi được." />
-                </div>
+                <TextField
+                    label="Họ và tên"
+                    icon="user"
+                    autoComplete="name"
+                    value={name}
+                    maxLength={80}
+                    onChange={(e) => {
+                        setName(e.target.value);
+                        setError('');
+                    }}
+                    error={error}
+                />
+                <small className="muted">Email dùng để đăng nhập và không thay đổi được.</small>
                 <div className="acct-actions">
-                    <Button type="submit" variant="green" loading={saving} disabled={!dirty}>
+                    <Button type="submit" variant="primary" loading={saving} disabled={!dirty}>
                         Lưu thay đổi
                     </Button>
                 </div>
@@ -108,15 +105,17 @@ function GoalCard({ initial }) {
     const [busy, setBusy] = useState(null);
 
     async function pick(value) {
-        if (value === goal || busy) return;
-        setBusy(value);
-        try {
-            setGoal(await learning.setGoal(value));
-            toast(`Mục tiêu mới: ${value} câu mỗi ngày`);
-        } catch (err) {
-            toast(err.message, { tone: 'error' });
-        } finally {
-            setBusy(null);
+        if (value !== goal && !busy) {
+            setBusy(value);
+            try {
+                setGoal(await learning.setGoal(value));
+                window.dispatchEvent(new Event(GOAL_EVENT));
+                toast(`Mục tiêu mới: ${value} câu mỗi ngày`);
+            } catch (err) {
+                toast(err.message, { tone: 'error' });
+            } finally {
+                setBusy(null);
+            }
         }
     }
 
@@ -133,7 +132,15 @@ function GoalCard({ initial }) {
             </header>
             <div className="acct-goals" role="radiogroup" aria-label="Mục tiêu mỗi ngày">
                 {GOALS.map((g) => (
-                    <button key={g.value} type="button" role="radio" aria-checked={goal === g.value} className="acct-goal" disabled={busy != null} onClick={() => pick(g.value)}>
+                    <button
+                        key={g.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={goal === g.value}
+                        className="acct-goal"
+                        disabled={busy != null}
+                        onClick={() => pick(g.value)}
+                    >
                         <strong>{g.label}</strong>
                         <span>{g.note}</span>
                     </button>
@@ -163,8 +170,14 @@ function PasswordCard({ hasPassword, onChanged }) {
         e.preventDefault();
         const next = {
             currentPassword: hasPassword && !form.currentPassword ? 'Vui lòng nhập mật khẩu hiện tại.' : '',
-            newPassword: validatePassword(form.newPassword) || (hasPassword && form.newPassword === form.currentPassword ? 'Mật khẩu mới cần khác mật khẩu hiện tại.' : ''),
-            confirm: !form.confirm ? 'Vui lòng nhập lại mật khẩu mới.' : form.confirm !== form.newPassword ? 'Mật khẩu nhập lại không khớp.' : '',
+            newPassword:
+                validatePassword(form.newPassword) ||
+                (hasPassword && form.newPassword === form.currentPassword ? 'Mật khẩu mới cần khác mật khẩu hiện tại.' : ''),
+            confirm: !form.confirm
+                ? 'Vui lòng nhập lại mật khẩu mới.'
+                : form.confirm !== form.newPassword
+                  ? 'Mật khẩu nhập lại không khớp.'
+                  : '',
         };
         setErrors(next);
         if (Object.values(next).some(Boolean)) return;
@@ -200,31 +213,38 @@ function PasswordCard({ hasPassword, onChanged }) {
             <form className="acct-form" onSubmit={onSubmit} noValidate>
                 <FormAlert>{formError}</FormAlert>
                 {hasPassword && (
-                    <div className="acct-label">
-                        <span>Mật khẩu hiện tại</span>
-                        <TextField label="Mật khẩu hiện tại" icon="lock" type="password" autoComplete="current-password" value={form.currentPassword} onChange={set('currentPassword')} error={errors.currentPassword} />
-                    </div>
-                )}
-                <div className="acct-label">
-                    <span>Mật khẩu mới</span>
                     <TextField
-                        label="Mật khẩu mới"
+                        label="Mật khẩu hiện tại"
                         icon="lock"
                         type="password"
-                        autoComplete="new-password"
-                        value={form.newPassword}
-                        onChange={set('newPassword')}
-                        error={errors.newPassword}
-                        hint="Tối thiểu 8 ký tự, có cả chữ cái và chữ số."
+                        autoComplete="current-password"
+                        value={form.currentPassword}
+                        onChange={set('currentPassword')}
+                        error={errors.currentPassword}
                     />
-                </div>
+                )}
+                <TextField
+                    label="Mật khẩu mới"
+                    icon="lock"
+                    type="password"
+                    autoComplete="new-password"
+                    value={form.newPassword}
+                    onChange={set('newPassword')}
+                    error={errors.newPassword}
+                    hint="Tối thiểu 8 ký tự, có cả chữ cái và chữ số."
+                />
                 {!errors.newPassword && <PasswordMeter value={form.newPassword} />}
-                <div className="acct-label">
-                    <span>Nhập lại mật khẩu mới</span>
-                    <TextField label="Nhập lại mật khẩu mới" icon="lock" type="password" autoComplete="new-password" value={form.confirm} onChange={set('confirm')} error={errors.confirm} />
-                </div>
+                <TextField
+                    label="Nhập lại mật khẩu mới"
+                    icon="lock"
+                    type="password"
+                    autoComplete="new-password"
+                    value={form.confirm}
+                    onChange={set('confirm')}
+                    error={errors.confirm}
+                />
                 <div className="acct-actions">
-                    <Button type="submit" variant="green" loading={saving} disabled={!form.newPassword}>
+                    <Button type="submit" variant="primary" loading={saving} disabled={!form.newPassword}>
                         {hasPassword ? 'Đổi mật khẩu' : 'Tạo mật khẩu'}
                     </Button>
                 </div>
@@ -280,7 +300,7 @@ function DangerCard({ me }) {
                         <strong>Đăng xuất</strong>
                         <span>Tiến độ học vẫn được giữ nguyên cho lần đăng nhập sau.</span>
                     </div>
-                    <Button variant="light" iconLeft="logout" onClick={logout}>
+                    <Button variant="outline" iconLeft="logout" onClick={logout}>
                         Đăng xuất
                     </Button>
                 </div>
@@ -290,7 +310,7 @@ function DangerCard({ me }) {
                         <span>Dùng khi bạn từng đăng nhập trên máy lạ hoặc làm mất điện thoại. Thiết bị này vẫn đăng nhập.</span>
                     </div>
                     <Button
-                        variant="light"
+                        variant="outline"
                         iconLeft="lock"
                         loading={revoking}
                         onClick={async () => {
@@ -313,7 +333,7 @@ function DangerCard({ me }) {
                         <strong>Xoá tài khoản</strong>
                         <span>Xoá hồ sơ, kết quả bài học, danh sách ôn tập và sổ tay. Không thể khôi phục.</span>
                     </div>
-                    <Button variant="light" className="btn--danger" iconLeft="trash" onClick={() => setOpen(true)}>
+                    <Button variant="danger" iconLeft="trash" onClick={() => setOpen(true)}>
                         Xoá tài khoản
                     </Button>
                 </div>
@@ -325,10 +345,10 @@ function DangerCard({ me }) {
                 title="Xoá tài khoản vĩnh viễn?"
                 footer={
                     <>
-                        <Button variant="light" onClick={() => setOpen(false)} disabled={busy}>
+                        <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
                             Giữ tài khoản
                         </Button>
-                        <Button type="submit" form="acct-delete" className="btn--danger-solid" loading={busy}>
+                        <Button type="submit" form="acct-delete" variant="danger" loading={busy}>
                             Xoá vĩnh viễn
                         </Button>
                     </>
@@ -336,27 +356,63 @@ function DangerCard({ me }) {
             >
                 <form id="acct-delete" className="acct-form acct-form--modal" onSubmit={onDelete} noValidate>
                     <p className="modal__lead">
-                        Toàn bộ tiến độ, kết quả bài học, câu ôn tập và sổ tay của <strong>{user?.email}</strong> sẽ bị xoá và không thể khôi phục.
+                        Toàn bộ tiến độ, kết quả bài học, câu ôn tập và sổ tay của <strong>{user?.email}</strong> sẽ bị xoá và không thể
+                        khôi phục.
                     </p>
-                    <div className="acct-label">
-                        <span>{me.hasPassword ? 'Nhập mật khẩu để xác nhận' : `Nhập email ${user?.email} để xác nhận`}</span>
-                        <TextField
-                            label={me.hasPassword ? 'Mật khẩu' : 'Email'}
-                            icon={me.hasPassword ? 'lock' : 'mail'}
-                            type={me.hasPassword ? 'password' : 'email'}
-                            autoComplete={me.hasPassword ? 'current-password' : 'off'}
-                            value={value}
-                            onChange={(e) => {
-                                setValue(e.target.value);
-                                setError('');
-                            }}
-                            error={error}
-                            autoFocus
-                        />
-                    </div>
+                    <TextField
+                        label={me.hasPassword ? 'Mật khẩu' : 'Email'}
+                        icon={me.hasPassword ? 'lock' : 'mail'}
+                        type={me.hasPassword ? 'password' : 'email'}
+                        autoComplete={me.hasPassword ? 'current-password' : 'off'}
+                        value={value}
+                        onChange={(e) => {
+                            setValue(e.target.value);
+                            setError('');
+                        }}
+                        error={error}
+                        autoFocus={true}
+                    />
                 </form>
             </Modal>
         </section>
+    );
+}
+
+function AccountTabs({ me, reload }) {
+    const [params, set] = useSearchParams();
+    const names = ['Thông tin cá nhân', 'Mật khẩu', 'Mục tiêu', 'Thành tích'];
+    const keys = ['ho-so', 'mat-khau', 'muc-tieu', 'thanh-tich'];
+    const idx = Math.max(0, keys.indexOf(params.get('muc')));
+    return (
+        <div className="acct13">
+            <nav aria-label="Mục tài khoản">
+                {names.map((name, index) => (
+                    <button
+                        key={name}
+                        type="button"
+                        aria-current={idx === index ? 'page' : undefined}
+                        onClick={() => set(index ? { muc: keys[index] } : {}, { replace: true })}
+                    >
+                        {name}
+                    </button>
+                ))}
+            </nav>
+            <div className="acct13-body">
+                <div hidden={idx !== 0}>
+                    <ProfileCard me={me} />
+                    <DangerCard me={me} />
+                </div>
+                <div hidden={idx !== 1}>
+                    <PasswordCard hasPassword={me.hasPassword} onChanged={reload} />
+                </div>
+                <div hidden={idx !== 2}>
+                    <GoalCard initial={me.dailyGoal} />
+                </div>
+                <div hidden={idx !== 3}>
+                    <ProgressPanel />
+                </div>
+            </div>
+        </div>
     );
 }
 
@@ -364,11 +420,11 @@ export default function Account() {
     const { data: me, error, loading, reload } = useAsync(() => auth.me(), []);
 
     return (
-        <div className="account">
+        <div data-component="Account/Profile" className="account">
             <header className="page-head">
                 <div>
                     <h1>Tài khoản</h1>
-                    <p>Quản lý hồ sơ, mục tiêu học và bảo mật tài khoản của bạn.</p>
+                    <p>Quản lý hồ sơ, mục tiêu và bảo mật tài khoản của bạn.</p>
                 </div>
             </header>
             {error ? (
@@ -379,16 +435,7 @@ export default function Account() {
                     <Skeleton h={320} r={18} />
                 </div>
             ) : (
-                <div className="account__grid">
-                    <div className="account__col">
-                        <ProfileCard me={me} />
-                        <GoalCard initial={me.dailyGoal} />
-                    </div>
-                    <div className="account__col">
-                        <PasswordCard hasPassword={me.hasPassword} onChanged={reload} />
-                        <DangerCard me={me} />
-                    </div>
-                </div>
+                <AccountTabs me={me} reload={reload} />
             )}
         </div>
     );
