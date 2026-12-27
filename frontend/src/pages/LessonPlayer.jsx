@@ -1,40 +1,30 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Button, ErrorState, Ring, Skeleton } from '../components/ui.jsx';
+import AssistantButton from '../components/AssistantButton.jsx';
+import { openChat } from '../components/ChatBox.jsx';
 import Icon from '../components/Icon.jsx';
-import SourceCitation from '../components/SourceCitation.jsx';
 import Modal from '../components/Modal.jsx';
+import SourceCitation from '../components/SourceCitation.jsx';
 import ExerciseStage from '../components/learn/ExerciseStage.jsx';
-import ChatBox, { openChat } from '../components/ChatBox.jsx';
-import { learning, notebook } from '../services/api.js';
-import { createPreviewAdapter, createTrialAdapter } from '../services/trial.js';
-import { useToast } from '../context/ToastContext.jsx';
+import SessionBar from '../components/learn/SessionBar.jsx';
+import { Button, Ring, Skeleton } from '../components/ui.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
+import { SKILLS } from '../data/skills.js';
+import { notebook } from '../services/api.js';
+import { createLessonAdapter, createPreviewAdapter, createTrialAdapter } from '../services/trial.js';
 import { answerFeedback } from '../utils/learning.js';
-
-function serverAdapter(lessonId) {
-    return {
-        start: () => learning.startLesson(lessonId),
-        answer: (itemId, r, contentVersion) => learning.answer(lessonId, itemId, r, contentVersion),
-        rate: (itemId, r, contentVersion) => learning.rateShadow(lessonId, itemId, r, contentVersion),
-        saveStep: (step) => learning.saveStep(lessonId, step).catch(() => {}),
-        finish: (contentVersion) => learning.finishLesson(lessonId, contentVersion),
-        restart: () => learning.restartLesson(lessonId),
-        save: (entry) => notebook.save(entry),
-        savedIds: () => notebook.list().then((l) => new Set(l.map((n) => n.id))),
-    };
-}
 
 /* ───────────── Intro ───────────── */
 function Intro({ data, steps, onStart, resumed }) {
     return (
-        <div className="intro">
+        <div data-component="Learning/Intro" className="intro">
             <div className="intro__head">
                 <span className="tag tag--leaf">
                     Chặng {data.stage.id}: {data.stage.title}
                 </span>
                 <h1>
-                    Bài {data.lesson.id}: {data.lesson.title}
+                    Bài {data.lesson.number}: {data.lesson.title}
                 </h1>
                 <p>
                     Khoảng {data.lesson.minutes} phút · {steps.length} câu luyện tập
@@ -52,12 +42,14 @@ function Intro({ data, steps, onStart, resumed }) {
                     </ul>
                 </div>
             )}
-            {data.lesson.references?.map((reference) => <SourceCitation key={reference.url} reference={reference} />)}
+            {data.lesson.references?.map((reference) => (
+                <SourceCitation key={reference.url} reference={reference} />
+            ))}
             <ol className="intro__parts">
                 {data.parts.map((p, i) => (
                     <li key={p.key}>
                         <span className="intro__num">{i + 1}</span>
-                        <Icon name={p.icon} size={22} />
+                        <Icon name={p.icon} size={24} />
                         <div>
                             <strong>{p.title}</strong>
                             <span>
@@ -70,17 +62,17 @@ function Intro({ data, steps, onStart, resumed }) {
             <p className="intro__rule">
                 <Icon name="info" size={16} />
                 <span>
-                    Trả lời đúng ngay lần đầu từ <b>{data.threshold}%</b> số câu nghe và ghép câu để mở khoá bài tiếp theo. Phần Shadowing được ghi nhận là đã
-                    thực hành.
+                    Trả lời đúng ngay lần đầu từ <b>{data.threshold}%</b> số câu nghe và ghép câu để mở khoá bài tiếp theo. Phần luyện nói
+                    nhại theo được ghi nhận là đã thực hành.
                 </span>
             </p>
             <p className="intro__keys">
                 <Icon name="keyboard" size={16} />
                 <span>
-                    Phím tắt: <kbd>1</kbd>–<kbd>4</kbd> chọn đáp án · <kbd>Enter</kbd> kiểm tra / tiếp tục · <kbd>R</kbd> nghe lại
+                    Phím tắt: <kbd>1</kbd>-<kbd>4</kbd> chọn đáp án · <kbd>Enter</kbd> kiểm tra / tiếp tục · <kbd>R</kbd> nghe lại
                 </span>
             </p>
-            <Button size="lg" variant="leaf" iconRight="arrow-right" onClick={onStart}>
+            <Button size="lg" variant="primary" iconRight="arrow-right" onClick={onStart}>
                 {resumed ? 'Học tiếp' : 'Bắt đầu học'}
             </Button>
         </div>
@@ -88,8 +80,8 @@ function Intro({ data, steps, onStart, resumed }) {
 }
 
 /* ───────────── Stage transition ───────────── */
-function StageTransition({ t }) {
-    const { from, to } = t;
+function StageTransition({ t: t2 }) {
+    const { from, to } = t2;
     return (
         <section className="stx" aria-label={`Hoàn thành chặng ${from.id}`}>
             <div className="stx__confetti" aria-hidden="true">
@@ -106,7 +98,7 @@ function StageTransition({ t }) {
                     <span className="stx__medal">
                         <b>{from.code}</b>
                         <span className="stx__tick">
-                            <Icon name="check" size={14} strokeWidth={3} />
+                            <Icon name="check" size={16} strokeWidth={3} />
                         </span>
                     </span>
                     <strong>{from.title}</strong>
@@ -126,7 +118,7 @@ function StageTransition({ t }) {
                         <span className="stx__medal">
                             <b>{to.code}</b>
                             <span className="stx__lock">
-                                <Icon name="lock" size={14} />
+                                <Icon name="lock" size={16} />
                             </span>
                         </span>
                         <strong>{to.title}</strong>
@@ -135,21 +127,20 @@ function StageTransition({ t }) {
                 ) : (
                     <div className="stx__node stx__node--finish is-open">
                         <span className="stx__medal">
-                            <Icon name="flag" size={22} />
+                            <Icon name="flag" size={24} />
                         </span>
                         <strong>Về đích</strong>
-                        <small>Hoàn thành hành trình</small>
+                        <small>Hoàn thành lộ trình</small>
                     </div>
                 )}
             </div>
             {to && (
                 <div className="stx__next">
                     <p>
-                        {to.ready ? to.summary : `Chặng ${to.id} đã mở khoá. Nội dung ${to.total} bài đang được đội ngũ chuyên môn biên soạn – bạn sẽ được học ngay khi có bài.`}
+                        {to.ready
+                            ? to.summary
+                            : `Chặng ${to.id} đã mở khoá. Nội dung ${to.total} bài đang được đội ngũ chuyên môn biên soạn - bạn sẽ được học ngay khi có bài.`}
                     </p>
-                    <Button to={`/bai-hoc/chang/${to.id}`} variant="leaf" iconRight="arrow-right">
-                        Vào Chặng {to.id}
-                    </Button>
                 </div>
             )}
         </section>
@@ -157,11 +148,21 @@ function StageTransition({ t }) {
 }
 
 /* ───────────── Result ───────────── */
-function Result({ result, trial, onRetry, lessonId, exitTo }) {
+function Result({ result, trial, onRetry, exitTo, reviewIntro }) {
     const { parts, score, passed, threshold } = result;
     const rows = [
-        { icon: 'headphones', label: 'Bắc âm cầu', value: `${parts.listen.correct}/${parts.listen.total} đúng`, ok: parts.listen.correct === parts.listen.total },
-        { icon: 'puzzle', label: 'Lắp khung câu', value: `${parts.build.correct}/${parts.build.total} đúng`, ok: parts.build.correct === parts.build.total },
+        {
+            icon: 'headphones',
+            label: 'Bắc âm cầu',
+            value: `${parts.listen.correct}/${parts.listen.total} đúng`,
+            ok: parts.listen.correct === parts.listen.total,
+        },
+        {
+            icon: 'puzzle',
+            label: 'Lắp khung câu',
+            value: `${parts.build.correct}/${parts.build.total} đúng`,
+            ok: parts.build.correct === parts.build.total,
+        },
         {
             icon: 'mic',
             label: 'Luyện nói',
@@ -169,13 +170,17 @@ function Result({ result, trial, onRetry, lessonId, exitTo }) {
             ok: parts.shadow.practiced === parts.shadow.total,
         },
     ];
-    const reviewIds = (result.review || []).map((r) => r.itemId).join(',');
-
+    const skills = [
+        { key: 'listen', ...parts.listen },
+        { key: 'grammar', ...parts.build },
+    ].filter((item) => item.total);
+    const strong = skills.filter((item) => item.correct / item.total >= 0.8);
+    const weak = skills.filter((item) => item.correct / item.total < 0.8).sort((a, b) => a.correct / a.total - b.correct / b.total);
+    const skillText = (skill) => `${SKILLS[skill.key].label} (${skill.correct}/${skill.total})`;
     return (
         <div className="result">
             {result.stageTransition && <StageTransition t={result.stageTransition} />}
             <div className="result__hero">
-                <img src={passed ? '/assets/mascot-cheer.webp' : '/assets/mascot-point.webp'} alt="" className="result__mascot" />
                 <div className="result__score">
                     <Ring value={score} size={148} stroke={14}>
                         <strong className="ring__num ring__num--md">{score}%</strong>
@@ -185,13 +190,13 @@ function Result({ result, trial, onRetry, lessonId, exitTo }) {
                     </span>
                 </div>
                 <div className="result__copy">
-                    <h1>{passed ? `Hoàn thành bài ${result.lessonId}!` : 'Gần được rồi!'}</h1>
+                    <h1>{passed ? `Hoàn thành bài ${result.number}!` : 'Chưa đạt, thử lại nhé'}</h1>
                     <p>
                         {passed
                             ? result.unlocked?.length
-                                ? `Bạn đã mở khoá Bài ${result.unlocked[0].id}: ${result.unlocked[0].title}.`
-                                : 'Kết quả đã được lưu vào hành trình của bạn.'
-                            : `Bạn cần trả lời đúng ít nhất ${threshold}% để mở khoá bài tiếp theo. Ôn lại các câu sai rồi thử lại nhé.`}
+                                ? `Bạn đã mở khoá Bài ${result.unlocked[0].number}: ${result.unlocked[0].title}.`
+                                : 'Kết quả đã được lưu.'
+                            : `Bạn cần trả lời đúng ít nhất ${threshold}% để mở khoá bài tiếp theo.`}
                     </p>
                     <ul className="result__rows">
                         {rows.map((r) => (
@@ -204,68 +209,45 @@ function Result({ result, trial, onRetry, lessonId, exitTo }) {
                             </li>
                         ))}
                     </ul>
+                    <p className="result__analysis">
+                        {strong.length > 0 && <span>Điểm mạnh: {strong.map(skillText).join(', ')}. </span>}
+                        {weak.length > 0 && <span>Cần cải thiện: {weak.map(skillText).join(', ')}.</span>}
+                    </p>
                 </div>
             </div>
-
-            {result.review?.length > 0 && (
-                <section className="consolidate">
-                    <img src="/assets/mascot-book.webp" alt="" />
-                    <div>
-                        <h2>Củng cố bài vừa học</h2>
-                        <p>
-                            Còn {result.review.length} câu cần luyện lại.
-                            {!trial && ' Các câu này đã được thêm vào mục Ôn luyện.'}
-                        </p>
-                        <ul className="consolidate__list">
-                            {result.review.map((r) => (
-                                <li key={r.itemId}>
-                                    <Icon name={r.part === 'listen' ? 'headphones' : r.part === 'build' ? 'puzzle' : 'mic'} size={16} />
-                                    {r.label}
-                                </li>
-                            ))}
-                        </ul>
-                        {!trial && (
-                            <Button to={`/on-luyen/phien?items=${encodeURIComponent(reviewIds)}`} variant="green" iconRight="arrow-right">
-                                Ôn {result.review.length > 1 ? 'các câu này' : 'câu này'}
-                            </Button>
-                        )}
-                    </div>
-                </section>
-            )}
-
             <div className="result__actions">
                 {trial ? (
                     <>
-                        <Button variant="light" iconLeft="refresh" onClick={onRetry}>
-                            Học thử lại
+                        <Button variant="outline" iconLeft="refresh" onClick={onRetry}>
+                            Học lại
                         </Button>
                         {exitTo ? (
                             <Button to={exitTo} iconRight="arrow-right">
                                 Về trang soạn bài
                             </Button>
                         ) : (
-                            <Button to="/dang-ky" iconRight="arrow-right">
-                                Đăng ký để lưu tiến độ
+                            <Button onClick={reviewIntro} iconRight="arrow-right">
+                                Xem lại bài học
                             </Button>
                         )}
                     </>
-                ) : (
+                ) : !passed ? (
                     <>
-                        <Button to="/bai-hoc" variant="ghost" iconLeft="bars">
-                            Xem tiến độ
+                        <Button to="/bai-hoc" variant="outline" iconLeft="arrow-left">
+                            Về Bài học
                         </Button>
-                        <Button variant="light" iconLeft="refresh" onClick={onRetry}>
+                        <Button variant="primary" iconLeft="refresh" onClick={onRetry}>
                             Học lại
                         </Button>
-                        {passed && result.next ? (
-                            <Button to={`/hoc/${result.next.id}`} variant="leaf" iconRight="arrow-right">
-                                Học bài {result.next.id}
-                            </Button>
-                        ) : (
-                            <Button to={`/bai-hoc/${lessonId}`} variant="leaf" iconRight="arrow-right">
-                                {passed ? 'Về trang bài học' : 'Xem lại bài học'}
-                            </Button>
-                        )}
+                    </>
+                ) : (
+                    <>
+                        <Button variant="outline" iconLeft="refresh" onClick={onRetry}>
+                            Học lại
+                        </Button>
+                        <Button to="/bai-hoc" variant="primary" iconRight="arrow-right">
+                            Học tiếp
+                        </Button>
                     </>
                 )}
             </div>
@@ -282,7 +264,7 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
     // an admin preview behaves like the trial: graded by the server, nothing is stored
     const trial = isTrial || preview;
     const adapter = useMemo(
-        () => (preview ? createPreviewAdapter(lessonId) : isTrial ? createTrialAdapter() : serverAdapter(lessonId)),
+        () => (preview ? createPreviewAdapter(lessonId) : isTrial ? createTrialAdapter() : createLessonAdapter(lessonId)),
         [preview, isTrial, lessonId]
     );
 
@@ -297,9 +279,7 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
     const finishingRef = useRef(false);
     const [confirmExit, setConfirmExit] = useState(false);
     const [nonce, setNonce] = useState(0);
-
-    const backTo = preview ? `/quan-tri?tab=cms&lesson=${lessonId}` : trial ? '/' : `/bai-hoc/${lessonId}`;
-
+    const backTo = preview ? `/quan-tri?tab=cms&lesson=${lessonId}` : trial ? '/' : '/bai-hoc';
     useEffect(() => {
         let alive = true;
         setState({ loading: true, error: null, data: null });
@@ -319,10 +299,15 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
                 setStep(start);
                 setFurthest(start);
                 setState({ loading: false, error: null, data });
-                if (data.contentChanged) toast('Nội dung bài đã được cập nhật. Các câu đã làm được đối chiếu lại với nội dung hiện tại.', { tone: 'info' });
+                if (data.contentChanged)
+                    toast('Nội dung bài đã được cập nhật. Các câu đã làm được đối chiếu lại với nội dung hiện tại.', { tone: 'info' });
             })
             .catch((error) => alive && setState({ loading: false, error, data: null }));
-        if (!trial && adapter.savedIds) adapter.savedIds().then((s) => alive && setSaved(s)).catch(() => {});
+        if (!trial && adapter.savedIds)
+            adapter
+                .savedIds()
+                .then((s) => alive && setSaved(s))
+                .catch(() => {});
         return () => {
             alive = false;
         };
@@ -340,7 +325,7 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
             setStep(s);
             setFurthest((f) => Math.max(f, s));
             adapter.saveStep(s);
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         },
         [adapter]
     );
@@ -353,8 +338,9 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
             const r = await adapter.finish(data.contentVersion);
             setResult(r);
             setStep(total + 1);
-            if (!trial && r.stageTransition?.to?.unlocked) toast(`Đã mở khoá Chặng ${r.stageTransition.to.id}: ${r.stageTransition.to.title}`);
-            else if (!trial && r.passed && r.unlocked?.length) toast(`Đã mở khoá Bài ${r.unlocked[0].id}: ${r.unlocked[0].title}`);
+            if (!trial && r.stageTransition?.to?.unlocked)
+                toast(`Đã mở khoá Chặng ${r.stageTransition.to.id}: ${r.stageTransition.to.title}`);
+            else if (!trial && r.passed && r.unlocked?.length) toast(`Đã mở khoá Bài ${r.unlocked[0].number}: ${r.unlocked[0].title}`);
         } catch (e) {
             toast(e.message || 'Không chấm được bài. Vui lòng thử lại.', { tone: 'error' });
         } finally {
@@ -386,7 +372,7 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
     /* ── states ── */
     if (state.loading) {
         return (
-            <div className="player-page">
+            <div data-component="Learning/Player" className="player-page">
                 <div className="player-shell">
                     <div className="player-main">
                         <Skeleton h={56} r={999} />
@@ -403,7 +389,7 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
             <div className="player-page player-page--center">
                 <div className="locked-card">
                     <span className="locked-card__icon">
-                        <Icon name={locked ? 'lock' : 'alert'} size={28} />
+                        <Icon name={locked ? 'lock' : 'alert'} size={24} />
                     </span>
                     <h1>
                         {locked
@@ -416,11 +402,11 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
                     </h1>
                     <p>{state.error.message}</p>
                     <div className="row-actions">
-                        <Button to="/bai-hoc" variant="light" iconLeft="arrow-left">
-                            Về hành trình
+                        <Button to="/bai-hoc" variant="outline" iconLeft="arrow-left">
+                            Về Bài học
                         </Button>
                         {!locked && (
-                            <Button variant="green" iconLeft="refresh" onClick={() => setNonce((n) => n + 1)}>
+                            <Button variant="primary" iconLeft="refresh" onClick={() => setNonce((n) => n + 1)}>
                                 Thử lại
                             </Button>
                         )}
@@ -441,28 +427,26 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
     const isDone = (it) => (it.part === 'shadow' ? !!ratings[it.id] : !!answers[it.id]);
 
     return (
-        <div className="player-page">
+        <div data-component="Learning/Player" className="player-page">
+            <SessionBar
+                title={`Bài ${data.lesson.number}: ${data.lesson.title}`}
+                count={item ? `Câu ${step}/${total}` : onResult ? 'Kết quả' : 'Giới thiệu'}
+                value={result ? 100 : (items.filter(isDone).length / total) * 100}
+                onExit={exit}
+                exitLabel={preview ? 'Về trang soạn bài' : 'Rời bài học'}
+            >
+                {!trial && <AssistantButton mobile={true} />}
+            </SessionBar>
             <div className="player-shell">
                 {/* Rail */}
                 <aside className="rail" aria-label="Các phần của bài học">
-                    <button className="rail__back" onClick={exit}>
-                        <Icon name="arrow-left" size={16} /> {preview ? 'Về trang soạn bài' : trial ? 'Về trang chủ' : 'Quay lại bài học'}
-                    </button>
-                    <div className="rail__lesson">
-                        <img src="/assets/lesson-greeting.webp" alt="" />
-                        <div>
-                            <span className="tag tag--sand">
-                                Chặng {data.stage.id}: {data.stage.title}
-                            </span>
-                            <strong>
-                                Bài {data.lesson.id}: {data.lesson.title}
-                            </strong>
-                        </div>
-                    </div>
+                    <p className="rail__stage">
+                        Chặng {data.stage.id}: {data.stage.title}
+                    </p>
                     <nav className="rail__nav">
                         <button className={`rail__item ${step === 0 ? 'is-active' : 'is-done'}`} onClick={() => go(0)} disabled={!!result}>
                             <span className="rail__icon">
-                                <Icon name="guide" size={18} />
+                                <Icon name="guide" size={20} />
                             </span>
                             Giới thiệu bài học
                         </button>
@@ -477,7 +461,7 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
                                     disabled={!reachable}
                                 >
                                     <span className="rail__icon">
-                                        <Icon name={done ? 'check' : p.icon} size={18} strokeWidth={done ? 2.5 : 1.75} />
+                                        <Icon name={done ? 'check' : p.icon} size={20} strokeWidth={done ? 2.5 : 1.75} />
                                     </span>
                                     <span>
                                         Bài tập {i + 1}: {p.title}
@@ -490,9 +474,9 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
                         })}
                         <div className={`rail__item rail__item--static ${onResult ? 'is-active' : ''}`}>
                             <span className="rail__icon">
-                                <Icon name="flag" size={18} />
+                                <Icon name="flag" size={20} />
                             </span>
-                            Tổng kết & đánh giá
+                            Kết quả
                         </div>
                     </nav>
                     {data.best != null && !trial && <p className="rail__best">Kết quả tốt nhất: {data.best}%</p>}
@@ -500,43 +484,18 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
 
                 {/* Main */}
                 <main className="player-main" id="main">
-                    <div className="player-top">
-                        <button className="icon-btn player-top__close" onClick={exit} aria-label="Thoát bài học">
-                            <Icon name="x" size={20} />
-                        </button>
-                        {item ? (
-                            <>
-                                <span className="qpill">
-                                    Câu {step}/{total}
-                                </span>
-                                <ol className="qdots" aria-label="Tiến độ câu hỏi">
-                                    {items.map((it, i) => {
-                                        const n = i + 1;
-                                        const done = isDone(it);
-                                        const cls = n === step ? 'is-current' : done ? 'is-done' : '';
-                                        return (
-                                            <li key={it.id} className={cls}>
-                                                <button onClick={() => n <= furthest && go(n)} disabled={n > furthest} aria-label={`Câu ${n}${done ? ', đã làm' : ''}`} aria-current={n === step ? 'step' : undefined}>
-                                                    {done && n !== step ? <Icon name="check" size={13} strokeWidth={3} /> : n}
-                                                </button>
-                                            </li>
-                                        );
-                                    })}
-                                </ol>
-                                <div className="qbar" aria-hidden="true">
-                                    <span style={{ width: `${(items.filter(isDone).length / total) * 100}%` }} />
-                                </div>
-                            </>
-                        ) : (
-                            <span className="player-top__title">{onResult ? 'Kết quả bài học' : `Bài ${data.lesson.id}: ${data.lesson.title}`}</span>
-                        )}
-                    </div>
-
-                    {step === 0 && <Intro data={data} steps={items} resumed={furthest > 0 || Object.keys(answers).length > 0} onStart={() => go(Math.max(1, furthest))} />}
-
+                    {step === 0 && (
+                        <Intro
+                            data={data}
+                            steps={items}
+                            resumed={furthest > 0 || Object.keys(answers).length > 0}
+                            onStart={() => go(Math.max(1, furthest))}
+                        />
+                    )}
                     {item && (
                         <ExerciseStage
                             key={`${item.id}-${nonce}`}
+                            hideFeedbackMascot={!trial}
                             item={item}
                             initial={
                                 item.part === 'shadow'
@@ -548,7 +507,12 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
                             }
                             onAnswer={async (resp) => {
                                 const r = await adapter.answer(item.id, resp, data.contentVersion);
-                                setAnswers((a) => ({ ...a, [item.id]: a[item.id] ? { ...a[item.id], response: resp, retryCorrect: r.correct } : { ...r, response: resp } }));
+                                setAnswers((a) => ({
+                                    ...a,
+                                    [item.id]: a[item.id]
+                                        ? { ...a[item.id], response: resp, retryCorrect: r.correct }
+                                        : { ...r, response: resp },
+                                }));
                                 return r;
                             }}
                             onRate={async (rating) => {
@@ -557,10 +521,18 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
                             }}
                             onSave={
                                 adapter.save
-                                    ? async (entry) => {
-                                          await adapter.save(entry);
-                                          setSaved((s) => new Set(s).add(`${entry.type}:${entry.ref}`));
-                                          toast('Đã lưu vào sổ tay');
+                                    ? async (entry, remove) => {
+                                          const id = entry.type + ':' + entry.ref;
+                                          await (remove ? notebook.remove(id) : adapter.save(entry));
+                                          setSaved((old) => {
+                                              const next = new Set(old);
+                                              if (remove) {
+                                                  next.delete(id);
+                                              } else {
+                                                  next.add(id);
+                                              }
+                                              return next;
+                                          });
                                       }
                                     : null
                             }
@@ -570,23 +542,39 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
                                     ? null
                                     : ({ correct }) =>
                                           openChat(
-                                              item.part === 'shadow' ? 'Mình cần lưu ý gì khi nói câu này?' : correct ? 'Giải thích thêm cho mình về câu này.' : 'Vì sao câu trả lời của mình chưa đúng?',
-                                              { lessonId: data.lesson.id, itemId: item.id, label: `Bài ${data.lesson.id} · câu ${step}/${total}` },
+                                              item.part === 'shadow'
+                                                  ? 'Mình cần lưu ý gì khi nói câu này?'
+                                                  : correct
+                                                    ? 'Giải thích thêm cho mình về câu này.'
+                                                    : 'Vì sao câu trả lời của mình chưa đúng?',
+                                              {
+                                                  lessonId: data.lesson.id,
+                                                  itemId: item.id,
+                                                  label: `Bài ${data.lesson.number} · câu ${step}/${total}`,
+                                              },
                                               { send: true }
                                           )
                             }
                             onNext={next}
-                            nextLabel={step >= total ? (finishing ? 'Đang chấm…' : 'Xem kết quả') : 'Tiếp tục'}
+                            nextLabel={step >= total ? (finishing ? 'Đang chấm…' : 'Xem kết quả') : 'Câu tiếp'}
+                            onPrev={step > 1 ? () => go(step - 1) : undefined}
                         />
                     )}
-
-                    {onResult && result && <Result result={result} trial={trial} lessonId={data.lesson.id} onRetry={retryLesson} exitTo={preview ? backTo : null} />}
-
+                    {onResult && result && (
+                        <Result
+                            result={result}
+                            trial={trial}
+                            reviewIntro={() => go(0)}
+                            onRetry={retryLesson}
+                            exitTo={preview ? backTo : null}
+                        />
+                    )}
                     {preview && (
                         <p className="trial-note">
                             <Icon name="info" size={16} />
                             <span>
-                                Xem trước{data.published === false ? ' bản nháp' : ''} – người học {data.published === false ? 'chưa thấy bài này' : 'đang thấy bài này'}. Kết quả không được lưu.
+                                Xem trước{data.published === false ? ' bản nháp' : ''} - người học{' '}
+                                {data.published === false ? 'chưa thấy bài này' : 'đang thấy bài này'}. Kết quả không được lưu.
                             </span>
                         </p>
                     )}
@@ -605,19 +593,17 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
                     )}
                 </main>
             </div>
-
-            {!trial && <ChatBox floating={false} />}
-
+            {!trial && <AssistantButton mobile={false} />}
             <Modal
                 open={confirmExit}
                 onClose={() => setConfirmExit(false)}
                 title="Tạm dừng bài học?"
                 footer={
                     <>
-                        <Button variant="light" onClick={() => setConfirmExit(false)}>
+                        <Button variant="outline" onClick={() => setConfirmExit(false)}>
                             Học tiếp
                         </Button>
-                        <Button variant="green" onClick={() => navigate(backTo)}>
+                        <Button variant="primary" onClick={() => navigate(backTo)}>
                             Thoát
                         </Button>
                     </>
@@ -627,8 +613,8 @@ export default function LessonPlayer({ trial: isTrial = false, preview = false }
                     {preview
                         ? 'Đây là bản xem trước, kết quả không được lưu.'
                         : trial
-                        ? 'Bạn đang học thử nên kết quả sẽ không được lưu.'
-                        : `Bạn đã làm ${Object.keys(answers).length + Object.keys(ratings).length}/${total} câu. Tiến độ đã được lưu tự động – lần sau bạn có thể học tiếp đúng câu đang dừng.`}
+                          ? 'Bạn đang học thử nên kết quả sẽ không được lưu.'
+                          : `Bạn đã làm ${Object.keys(answers).length + Object.keys(ratings).length}/${total} câu. Tiến độ đã được lưu tự động - lần sau bạn có thể học tiếp đúng câu đang dừng.`}
                 </p>
             </Modal>
         </div>
