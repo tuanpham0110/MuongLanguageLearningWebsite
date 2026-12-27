@@ -93,7 +93,7 @@ test('dictionary: exact spelling first, tone-less search is flagged approximate,
     const exact = searchDictionary(C, { q: 'pổn' });
     assert.equal(exact.items[0].text, 'pổn');
     assert.equal(exact.items[0].approximate, false);
-    assert.deepEqual(exact.items[0].lesson, { id: 1, title: 'Bài một' });
+    assert.deepEqual(exact.items[0].lesson, { id: 1, number: 1, title: 'Bài một' });
 
     const bare = searchDictionary(C, { q: 'pon' });
     assert.equal(bare.items[0].text, 'pổn');

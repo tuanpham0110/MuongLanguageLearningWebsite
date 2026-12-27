@@ -98,7 +98,7 @@ export function searchDictionary(C, { q = '', dir = 'all', type = 'all', lesson,
         return {
             ...e,
             approximate: !!query && s < 10,
-            lesson: e.lessonId && lessons.get(e.lessonId)?.published ? { id: e.lessonId, title: lessons.get(e.lessonId).title } : null,
+            lesson: e.lessonId && lessons.get(e.lessonId)?.published ? { id: e.lessonId, number: lessons.get(e.lessonId).number, title: lessons.get(e.lessonId).title } : null,
             // other words with the same meaning, often from another dialect
             same: e.type === 'word' ? [...new Set(byMeaning.get(lower(e.meaning)).map((x) => x.text))].filter((t) => lower(t) !== lower(e.text)).slice(0, 4) : [],
             examples: e.type === 'word' ? sentences.filter((x) => ` ${wordsOnly(x.text)} `.includes(` ${word} `)).slice(0, 3).map((x) => ({ text: x.text, meaning: x.meaning })) : [],
