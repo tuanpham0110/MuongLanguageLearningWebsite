@@ -44,7 +44,7 @@ test('verified pack has 7 usable lessons, 33 lexical pairs and only the 2 checke
             }
         }
     }
-    assert.equal(new Set(lessons.flatMap((l) => l.items.map((i) => i.id))).size, 72);
+    assert.equal(new Set(lessons.flatMap((l) => l.items.map((i) => i.id))).size, 82);
 });
 
 test('bibliography discloses regional scope and separates a further-reading dataset from imported content', () => {
@@ -101,7 +101,7 @@ test('import allocates new IDs, appends content and preserves administrator edit
     const result = await installVerifiedContent(db);
     assert.equal(result.installed, true);
     assert.deepEqual(result.lessonIds, [51, 52, 53, 54, 55, 56, 57]);
-    assert.equal(result.exercises, 72);
+    assert.equal(result.exercises, 82);
     let rows = db.rows();
     assert.equal(rows.lessons[0].title, 'Admin edited lesson');
     assert.equal(rows.lessons[1].position, 8);
