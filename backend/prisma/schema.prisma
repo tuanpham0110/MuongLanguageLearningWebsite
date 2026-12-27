@@ -56,6 +56,7 @@ model User {
   aiUsage  AiUsage[]
   support  SupportMessage[]
   communityMessages CommunityMessage[]
+  exams    ExamAttempt[]
 }
 
 model OtpCode {
@@ -316,4 +317,26 @@ model CommunityMessage {
   @@index([deletedAt, createdAt, id])
   @@index([deletedAt, position])
   @@unique([userId, clientMessageId])
+}
+
+/// One finished practice paper (Luyện đề). `results` keeps the graded answers for the result page.
+model ExamAttempt {
+  /// the id of the signed paper: submitting the same paper twice returns the first result
+  id          String   @id
+  userId      String
+  key         String
+  title       String
+  /// percent over graded questions, null when only self-assessed parts were chosen
+  score       Int?
+  /// only a paper with all four skills can be passed
+  passed      Boolean  @default(false)
+  correct     Int
+  total       Int
+  durationSec Int
+  sections    Json
+  results     Json
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

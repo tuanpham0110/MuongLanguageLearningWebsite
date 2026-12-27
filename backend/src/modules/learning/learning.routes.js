@@ -8,6 +8,7 @@ import { notebookService } from '../notebook/notebook.service.js';
 import { supportService } from '../support/support.service.js';
 import { supportLimiter } from '../../middleware/rateLimit.js';
 import { messageNotificationsService } from '../messages/messages.service.js';
+import { examRoutes } from '../exam/exam.routes.js';
 import { clientMessageId, readMessagesBody } from '../messages/delivery.js';
 
 const id = z.coerce.number().int().positive();
@@ -82,6 +83,9 @@ learningRoutes.post(
         res.json(await reviewService.answer(req.user.id, b.itemId, b.response, b.reviewToken));
     })
 );
+
+/* ───── Practice papers (Luyện đề) ───── */
+learningRoutes.use('/exams', examRoutes);
 
 /* ───── Notebook ───── */
 const entryId = z.string().regex(/^(word|sentence):[\w-]+$/, 'Mục không hợp lệ.');
