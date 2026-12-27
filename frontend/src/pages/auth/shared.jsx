@@ -43,7 +43,7 @@ export function FormAlert({ children, tone = 'error' }) {
     if (!children) return null;
     return (
         <div className={`auth-alert ${tone === 'info' ? 'auth-alert--info' : ''}`} role={tone === 'error' ? 'alert' : 'status'}>
-            <Icon name={tone === 'error' ? 'alert' : 'check-circle'} size={18} />
+            <Icon name={tone === 'error' ? 'alert' : 'check-circle'} size={20} />
             <span>{children}</span>
         </div>
     );
@@ -108,7 +108,8 @@ function MicrosoftButton({ clientId, onError }) {
             toast(`Chào mừng ${user.name}!`);
         } catch (e) {
             // closing the popup is not an error worth showing
-            if (!/user_cancelled|popup_window_error|interaction_in_progress/.test(e?.errorCode ?? '')) onError?.(e?.status != null ? e.message : 'Không đăng nhập được bằng Microsoft. Vui lòng thử lại.');
+            if (!/user_cancelled|popup_window_error|interaction_in_progress/.test(e?.errorCode ?? ''))
+                onError?.(e?.status != null ? e.message : 'Không đăng nhập được bằng Microsoft. Vui lòng thử lại.');
         } finally {
             setBusy(false);
         }
