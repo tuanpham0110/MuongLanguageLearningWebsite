@@ -11,6 +11,8 @@ import { DAY, dayKey } from '../../lib/time.js';
 import { requireAdmin, requireAuth } from '../../middleware/auth.js';
 import { isRetiredDemo } from '../auth/retiredDemo.js';
 import { supportService } from '../support/support.service.js';
+import { feedbackService } from '../feedback/feedback.service.js';
+import { moderationBody } from '../feedback/feedback.routes.js';
 import { getContent } from '../content/content.service.js';
 import { cmsRoutes } from '../cms/cms.routes.js';
 import { itemLabel, lessonItemIds } from '../learning/rules.js';
@@ -22,6 +24,12 @@ const message = z.object({ body: z.string({ error: 'Vui lòng nhập nội dung.
 export const adminRoutes = Router();
 adminRoutes.use(requireAuth, requireAdmin);
 adminRoutes.use('/cms', cmsRoutes);
+
+adminRoutes.get('/feedback', ah(async (_req, res) => res.json(await feedbackService.adminList())));
+adminRoutes.patch('/feedback/:id', ah(async (req, res) => {
+    const { status, at } = parse(moderationBody, req.body);
+    res.json(await feedbackService.setStatus(parse(userId, req.params.id), status, at));
+}));
 
 adminRoutes.get(
     '/overview',
