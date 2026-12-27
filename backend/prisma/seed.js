@@ -13,6 +13,7 @@ import { PrismaClient } from '@prisma/client';
 import { HANDBOOK, ITEMS, SENTENCES, STAGES, VOCABULARY } from './data/content.js';
 import { installVerifiedContent } from './import-verified-content.js';
 import { installCourseSupplement } from './import-course-supplement.js';
+import { replaceReviewLesson } from './replace-review-lesson.js';
 
 const prisma = new PrismaClient();
 const PART_ORDER = ['listen', 'build', 'shadow'];
@@ -90,6 +91,8 @@ try {
     } else console.log(`✓ Content: kept the ${existing} stages in the database (managed in Quản trị → Soạn bài)`);
     const added = await installVerifiedContent(prisma);
     console.log(added.installed ? `✓ Verified content: ${added.lessons} lessons, ${added.words} words, ${added.sentences} sentences, ${added.exercises} exercises` : `✓ Verified content: ${added.pack} already installed; kept administrator edits`);
+    const roles = await replaceReviewLesson(prisma);
+    if (roles.replaced) console.log(`✓ Lesson ${roles.lessonId} is now "${roles.title}": ${roles.exercises} exercises, learner results kept, ${roles.restarted} open sessions restarted`);
     const extra = await installCourseSupplement(prisma);
     console.log(extra.installed ? `✓ Course supplement: filled lessons ${extra.lessonIds.join(', ') || 'none'}; ${extra.words} words and ${extra.sentences} sentences awaiting confirmation` : `✓ Course supplement: ${extra.pack} already installed`);
 } catch (e) {
