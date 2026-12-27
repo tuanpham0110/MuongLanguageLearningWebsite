@@ -16,7 +16,7 @@ const KIND = {
     'listen-meaning': 'Nghe và chọn nghĩa tiếng Việt',
     fill: 'Điền từ còn thiếu',
     order: 'Sắp xếp từ thành câu',
-    shadow: 'Nghe và nói lại (Shadowing)',
+    shadow: 'Luyện nói nhại theo (Shadowing)',
 };
 
 const q = (t) => `“${String(t)}”`;
