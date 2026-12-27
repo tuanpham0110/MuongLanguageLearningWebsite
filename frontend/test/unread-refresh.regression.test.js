@@ -84,7 +84,7 @@ test('community removes its unread divider after the saved read cursor advances'
         '../hooks/usePolling.js': { __esModule: true, default(loader) { load = loader; return { data: { messages, readState: before }, reload() {} }; } },
         '../hooks/useCommunityRead.js': { __esModule: true, default: () => confirmed },
         '../context/MessageNotificationsContext.jsx': { useMessageNotifications: () => ({ community: 1 }), OPEN_COMMUNITY_EVENT: 'open-room' },
-        '../components/MessageCenter.jsx': { UnreadBadge: 'UnreadBadge' },
+        '../components/UnreadBadge.jsx': { __esModule: true, default: 'UnreadBadge' },
         '../utils/community.js': { isCommunityUnread, mergeCommunity, mergeCommunityMessages },
         '../utils/messageDelivery.js': { messageAttempt },
     });

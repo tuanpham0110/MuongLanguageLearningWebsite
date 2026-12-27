@@ -119,10 +119,10 @@ export default function Conversation({ messages, mine, onSend, onRead, placehold
                 nearBottom.current = true;
                 setShowNew(false);
                 window.dispatchEvent(new Event('scroll'));
-            }}><Icon name="arrow-down" size={15} /> Xuống tin mới</button>}
+            }}><Icon name="arrow-down" size={16} /> Xuống tin mới</button>}
             {error && (
                 <p className="convo__error" role="alert">
-                    <Icon name="alert" size={14} /> {error}
+                    <Icon name="alert" size={16} /> {error}
                 </p>
             )}
             <form className="convo__form" onSubmit={submit}>
@@ -139,7 +139,7 @@ export default function Conversation({ messages, mine, onSend, onRead, placehold
                     }}
                 />
                 <button type="submit" className="convo__send" disabled={!text.trim() || sending} aria-label="Gửi tin nhắn">
-                    <Icon name="arrow-right" size={18} />
+                    <Icon name="arrow-right" size={20} />
                 </button>
             </form>
         </div>
