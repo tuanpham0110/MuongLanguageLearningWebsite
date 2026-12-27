@@ -180,7 +180,7 @@ test('learner history stays unread until an explicit receipt; sends merge with r
         } },
         '../utils/support.js': { mergeMessages, SUPPORT_READ_EVENT },
         '../context/MessageNotificationsContext.jsx': { useMessageNotifications: () => ({ support: 0 }) },
-        '../components/MessageCenter.jsx': { UnreadBadge: 'UnreadBadge' },
+        '../components/UnreadBadge.jsx': { __esModule: true, default: 'UnreadBadge' },
     }, b);
     let tree = h.render({});
     await load(new AbortController().signal);
@@ -205,12 +205,9 @@ test('sidebar renders the shared support count and clears it when notifications 
         '../components/ui.jsx': { Logo: 'Logo' },
         '../context/AuthContext.jsx': { useAuth: () => ({ user: { name: 'Learner' } }) },
         './nav.js': { NAV_GROUPS: [{ key: 'ref' }], NAV_ITEMS: [{ to: '/ho-tro', group: 'ref', badge: 'support' }] },
-        '../components/ChatBox.jsx': { __esModule: true, default: 'ChatBox' },
-        '../utils/learning.js': { resumeLabel: () => '' },
-        '../hooks/usePolling.js': { __esModule: true, default: () => ({ data: { unread }, reload }) },
-        '../utils/support.js': { SUPPORT_READ_EVENT },
+        '../utils/learning.js': { GOAL_EVENT: 'goal', resumeLabel: () => '' },
+        '../hooks/useMilestones.js': { __esModule: true, default() {} },
         '../context/MessageNotificationsContext.jsx': { useMessageNotifications: () => ({ support: unread, community: 0, admin: 0, refresh: reload }) },
-        '../components/MessageCenter.jsx': { __esModule: true, default: 'MessageCenter' },
     }, b);
     h.render({});
     await flush();

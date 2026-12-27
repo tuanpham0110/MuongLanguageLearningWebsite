@@ -1,11 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Button, Logo } from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
+import { Button, Logo } from '../components/ui.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { NAV_ITEMS } from './nav.js';
 import useMeta from '../hooks/useMeta.js';
-import MessageCenter from '../components/MessageCenter.jsx';
+import { NAV_ITEMS } from './nav.js';
 
 export default function PublicLayout() {
     const contactEmail = useMeta()?.supportEmail;
@@ -23,7 +22,6 @@ export default function PublicLayout() {
         window.addEventListener('scroll', onScroll, { passive: true });
         return () => window.removeEventListener('scroll', onScroll);
     }, []);
-
     return (
         <>
             <header className={`site-header ${scrolled ? 'is-scrolled' : ''} ${open ? 'is-open' : ''}`}>
@@ -32,14 +30,13 @@ export default function PublicLayout() {
                     <nav className="site-nav" aria-label="Điều hướng chính">
                         {NAV_ITEMS.filter((item) => !item.appOnly).map((item) => (
                             <NavLink key={item.to} to={item.publicTo ?? item.to} end className="site-nav__link">
-                                {item.label}
+                                {item.publicTo ? 'Trang chủ' : item.label}
                             </NavLink>
                         ))}
                     </nav>
-                    <MessageCenter />
                     <div className="site-header__actions">
                         {user ? (
-                            <Button to="/tong-quan" variant="green" size="sm" iconRight="arrow-right">
+                            <Button to="/tong-quan" variant="primary" size="sm" iconRight="arrow-right">
                                 Vào học
                             </Button>
                         ) : (
@@ -47,7 +44,7 @@ export default function PublicLayout() {
                                 <Button to="/dang-nhap" variant="outline" size="sm">
                                     Đăng nhập
                                 </Button>
-                                <Button to="/dang-ky" variant="outline-clay" size="sm">
+                                <Button to="/dang-ky" variant="primary" size="sm">
                                     Đăng ký
                                 </Button>
                             </>
@@ -59,22 +56,24 @@ export default function PublicLayout() {
                         aria-expanded={open}
                         aria-label={open ? 'Đóng menu' : 'Mở menu'}
                     >
-                        <Icon name={open ? 'x' : 'menu'} size={22} />
+                        <Icon name={open ? 'x' : 'menu'} size={24} />
                     </button>
                 </div>
             </header>
             <Outlet />
             <footer className="site-footer">
+                <img className="art16" src="/assets/journey-landscape.webp" alt="" loading="lazy" />
                 <div className="container site-footer__grid">
                     <div className="site-footer__brand">
                         <Logo />
-                        <p>Nền tảng học tập và tra cứu tiếng Mường cho đội ngũ công chức trẻ. Mỗi ngày 5 phút, giao tiếp được ngay.</p>
+                        <p>Học và tra cứu tiếng Mường. Mỗi ngày dành 5 phút luyện nghe và nói.</p>
                     </div>
                     <nav aria-label="Học tập">
                         <h4>Học tập</h4>
                         <Link to="/hoc-thu">Học thử 5 phút</Link>
-                        <Link to="/bai-hoc">Hành trình học</Link>
-                        <Link to="/on-luyen">Ôn luyện</Link>
+                        <Link to="/bai-hoc">Bài học</Link>
+                        <Link to="/on-tap">Ôn tập</Link>
+                        <Link to="/on-luyen">Luyện đề</Link>
                     </nav>
                     <nav aria-label="Tra cứu">
                         <h4>Tra cứu</h4>
@@ -95,7 +94,8 @@ export default function PublicLayout() {
                 </div>
                 <div className="container site-footer__bottom">
                     <span>
-                        © {new Date().getFullYear()} MUONGLAB · <Link to="/dieu-khoan">Điều khoản</Link> · <Link to="/bao-mat">Bảo mật</Link> ·{' '}
+                        © {new Date().getFullYear()} MUONGLAB · <Link to="/dieu-khoan">Điều khoản</Link> ·{' '}
+                        <Link to="/bao-mat">Bảo mật</Link> ·{' '}
                         {contactEmail ? <a href={`mailto:${contactEmail}`}>{contactEmail}</a> : <Link to="/ho-tro">Hỗ trợ</Link>}
                     </span>
                     <span>Nội dung tiếng Mường được đội ngũ chuyên môn biên soạn và kiểm chứng trước khi đăng.</span>
