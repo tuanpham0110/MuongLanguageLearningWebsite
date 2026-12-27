@@ -27,7 +27,7 @@ export default function PracticeResult({ result, again, back }) {
                             <strong>{s.self ? `${s.practiced}/${s.total} đã tự đánh giá` : `${s.correct}/${s.total} đúng`}</strong>
                         </div>
                     ))}
-                    {speaking && <small>Phần Nói tự đánh giá không tính vào điểm.</small>}
+                    {speaking && <small>Các phần tự đánh giá không tính vào điểm.</small>}
                 </div>
             </div>
             <div className="p12-actions">
