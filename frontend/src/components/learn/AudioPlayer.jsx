@@ -1,8 +1,9 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'react';
+import { useState, useEffect, useMemo, forwardRef, useImperativeHandle } from 'react';
 import Icon from '../Icon.jsx';
 import usePlayback from '../../hooks/usePlayback.js';
 
 const RATES = [0.75, 1, 1.25];
+
 const RATE_KEY = 'muonglab.rate';
 
 function readRate() {
@@ -81,7 +82,12 @@ const AudioPlayer = forwardRef(function AudioPlayer({ src, text, autoPlay = fals
             </button>
             {pb.error && (
                 <p className="player__err" role="alert">
-                    {pb.error}
+                    {pb.error}{' '}
+                    {pb.supported && (
+                        <button type="button" className="link" onClick={pb.play}>
+                            Phát lại
+                        </button>
+                    )}
                 </p>
             )}
             {!pb.supported && (
@@ -100,8 +106,8 @@ export function VoiceNote({ src }) {
     if (src) return null;
     return (
         <p className="voice-note">
-            <Icon name="info" size={14} />
-            Giọng đọc máy (tiếng Việt) chỉ để tham khảo – bản thu giọng người Mường đang được bổ sung.
+            <Icon name="info" size={16} />
+            Giọng đọc máy (tiếng Việt) chỉ để tham khảo - bản thu giọng người Mường đang được bổ sung.
         </p>
     );
 }
