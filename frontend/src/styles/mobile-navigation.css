@@ -1,0 +1,10 @@
+.tabbar:has(.icon--clipboard) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+@media (max-width: 440px) {
+    .tabbar:has(.icon--clipboard) .tabbar__link {
+        font-size: clamp(10px, 2.9vw, 12px);
+        white-space: nowrap;
+        letter-spacing: -0.15px;
+    }
+}
