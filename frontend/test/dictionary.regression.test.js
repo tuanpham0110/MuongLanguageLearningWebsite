@@ -11,13 +11,12 @@ const deferred = () => {
 function dictionaryHarness(dictionary) {
     const timers = new Map();
     let id = 0;
-    const h = hookHarness('../../src/pages/Dictionary.jsx', {
-        'react-router-dom': { Link: 'Link', useSearchParams: () => [new URLSearchParams(), () => {}] },
-        '../components/ui.jsx': { Button: 'Button', EmptyState: 'EmptyState', ErrorState: 'ErrorState', Skeleton: 'Skeleton' },
-        '../components/Icon.jsx': { __esModule: true, default: 'Icon' },
-        '../components/learn/AudioPlayer.jsx': { __esModule: true, default: 'AudioPlayer', VoiceNote: 'VoiceNote' },
-        '../services/api.js': { content: { dictionary }, notebook: { list: async () => [] } },
-        '../context/ToastContext.jsx': { useToast: () => () => {} },
+    let params = new URLSearchParams();
+    const h = hookHarness('../../src/pages/notebook/DictionaryBook.jsx', {
+        'react-router-dom': { useSearchParams: () => [params, (next) => { params = new URLSearchParams(next); }] },
+        '../../services/api.js': { content: { dictionary }, notebook: { list: async () => [] } },
+        '../../context/ToastContext.jsx': { useToast: () => () => {} },
+        './book.js': { PAGE_SIZE: 2 },
     }, {
         AbortController,
         setTimeout(fn) { timers.set(++id, fn); return id; },
@@ -31,6 +30,7 @@ function dictionaryHarness(dictionary) {
         },
     };
 }
+const book = (tree) => nodes(tree, (n) => n.type === 'Book')[0].props;
 const item = (id) => ({ id, text: id, type: 'word', meaning: id });
 
 test('dictionary retry fetches the same query again after a network error', async () => {
@@ -48,36 +48,37 @@ test('dictionary retry fetches the same query again after a network error', asyn
     tree = h.render({});
     assert.equal(calls, 2);
     assert.equal(nodes(tree, (n) => n.type === 'ErrorState').length, 0);
-    assert.equal(nodes(tree, (n) => n.props.e?.id === 'found').length, 1);
+    assert.deepEqual(book(tree).items.map((e) => e.id), ['found']);
     h.unmount();
 });
 
-test('a late load-more response cannot append old entries to a new dictionary query', async () => {
+test('a late page cannot replace the results of a newer dictionary query', async () => {
     const pending = deferred();
-    let moreSignal, calls = 0;
+    const offsets = [];
+    let pageSignal;
     const h = dictionaryHarness(async (query, signal) => {
-        calls++;
-        if (query.offset) { moreSignal = signal; return pending.promise; }
+        offsets.push(query.offset);
+        if (query.offset) { pageSignal = signal; return pending.promise; }
         return query.q === 'new'
             ? { total: 1, items: [item('new')] }
-            : { total: 2, items: [item('old')] };
+            : { total: 4, items: [item('old')] };
     });
     h.render({});
     await h.search();
     let tree = h.render({});
-    const more = nodes(tree, (n) => n.type === 'Button' && textOf(n) === 'Xem thêm')[0];
-    const firstLoad = more.props.onClick();
-    await more.props.onClick();
-    assert.equal(calls, 2);
+    book(tree).onSpread(1);
+    h.render({});
+    await h.search();
+    tree = h.render({});
+    assert.deepEqual(offsets, [0, 2]);
     nodes(tree, (n) => n.type === 'input')[0].props.onChange({ target: { value: 'new' } });
     h.render({});
-    assert.equal(moreSignal.aborted, true);
+    assert.equal(pageSignal.aborted, true);
     await h.search();
-    pending.resolve({ total: 2, items: [item('stale')] });
-    await firstLoad;
+    pending.resolve({ total: 4, items: [item('stale')] });
+    await flush();
     tree = h.render({});
-    const entries = nodes(tree, (n) => n.props.e);
-    assert.equal(entries.length, 1);
-    assert.equal(entries[0].props.e.id, 'new');
+    assert.deepEqual(offsets, [0, 2, 0], 'a new query starts at the first page');
+    assert.deepEqual(book(tree).items.map((e) => e.id), ['new']);
     h.unmount();
 });
