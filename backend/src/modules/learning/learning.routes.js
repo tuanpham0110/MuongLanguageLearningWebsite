@@ -8,6 +8,7 @@ import { notebookService } from '../notebook/notebook.service.js';
 import { supportService } from '../support/support.service.js';
 import { supportLimiter } from '../../middleware/rateLimit.js';
 import { messageNotificationsService } from '../messages/messages.service.js';
+import { savedArticlesService } from '../articles/articles.service.js';
 import { examRoutes } from '../exam/exam.routes.js';
 import { clientMessageId, readMessagesBody } from '../messages/delivery.js';
 
@@ -108,6 +109,12 @@ learningRoutes.post(
         res.json(await notebookService.markCard(req.user.id, parse(entryId, req.params.entryId), known));
     })
 );
+
+/* ───── Saved handbook articles ───── */
+const articleId = z.string().regex(/^[\w-]{1,100}$/, 'Bài viết không hợp lệ.');
+learningRoutes.get('/saved-articles', ah(async (req, res) => res.json(await savedArticlesService.list(req.user.id))));
+learningRoutes.put('/saved-articles/:articleId', ah(async (req, res) => res.json(await savedArticlesService.save(req.user.id, parse(articleId, req.params.articleId)))));
+learningRoutes.delete('/saved-articles/:articleId', ah(async (req, res) => res.json(await savedArticlesService.remove(req.user.id, parse(articleId, req.params.articleId)))));
 
 /* ───── Support (messages to the admins) ───── */
 const supportBody = z.object({ body: z.string({ error: 'Vui lòng nhập nội dung.' }).trim().min(1, 'Vui lòng nhập nội dung.').max(2000, 'Tin nhắn tối đa 2000 ký tự.'), clientMessageId });

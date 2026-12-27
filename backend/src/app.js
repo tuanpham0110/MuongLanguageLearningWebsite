@@ -13,6 +13,7 @@ import { aiRoutes } from './modules/ai/ai.routes.js';
 import { speechRoutes } from './modules/speech/speech.routes.js';
 import { adminRoutes } from './modules/admin/admin.routes.js';
 import { publicMediaRoutes } from './modules/cms/media.routes.js';
+import { feedbackRoutes } from './modules/feedback/feedback.routes.js';
 import { communityRoutes } from './modules/community/community.routes.js';
 
 export function createApp() {
@@ -76,6 +77,7 @@ export function createApp() {
     app.use('/api/admin', adminRoutes);
     app.use('/api/media', publicMediaRoutes);
     app.use('/api/community', communityRoutes);
+    app.use('/api/feedback', feedbackRoutes);
 
     app.use('/api', notFoundRoute);
     app.use(errorHandler);
