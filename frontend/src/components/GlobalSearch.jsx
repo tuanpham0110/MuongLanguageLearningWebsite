@@ -1,9 +1,9 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useState, useEffect, useRef, useMemo, useId } from 'react';
 import { useNavigate } from 'react-router-dom';
-import Icon from './Icon.jsx';
-import { learning } from '../services/api.js';
-import useAsync from '../hooks/useAsync.js';
 import { openChat } from './ChatBox.jsx';
+import Icon from './Icon.jsx';
+import useAsync from '../hooks/useAsync.js';
+import { learning } from '../services/api.js';
 
 /** Accent-insensitive folding so "on luyen" finds "Ôn luyện". */
 export const fold = (s) =>
@@ -16,20 +16,54 @@ export const fold = (s) =>
         .trim();
 
 const FEATURES = [
-    { title: 'Tổng quan', sub: 'Tiến độ, mục tiêu ngày, huy hiệu', to: '/tong-quan', icon: 'home', keys: 'trang chu dashboard' },
-    { title: 'Hành trình học', sub: 'Lộ trình 3 chặng và các bài học', to: '/bai-hoc', icon: 'book', keys: 'lo trinh bai hoc chang' },
-    { title: 'Ôn luyện – Câu cần ôn', sub: 'Ôn câu từng làm sai theo lịch', to: '/on-luyen', icon: 'target', keys: 'on tap review srs' },
-    { title: 'Bắt đầu phiên ôn tập', sub: 'Ôn ngay các câu đến hạn', to: '/on-luyen/phien', icon: 'refresh', keys: 'on ngay phien' },
-    { title: 'Thẻ ghi nhớ', sub: 'Lật thẻ từ vựng', to: '/on-luyen?tab=cards', icon: 'layers', keys: 'flashcard the' },
-    { title: 'Kiểm tra nhanh', sub: 'Trắc nghiệm từ vựng', to: '/on-luyen?tab=quiz', icon: 'check-circle', keys: 'quiz trac nghiem' },
-    { title: 'Sổ tay của tôi', sub: 'Từ và câu đã lưu', to: '/so-tay', icon: 'notebook', keys: 'so tay luu yeu thich' },
-    { title: 'Kho từ vựng & câu mẫu', sub: 'Toàn bộ từ, câu trong chương trình', to: '/so-tay?tab=all', icon: 'bookmark', keys: 'tu vung cau mau tra cuu' },
+    { title: 'Trang chủ', sub: 'Tiến độ, mục tiêu ngày, huy hiệu', to: '/tong-quan', icon: 'home', keys: 'trang chu dashboard' },
+    { title: 'Bài học', sub: 'Lộ trình các chặng và từng bài', to: '/bai-hoc', icon: 'book', keys: 'lo trinh bai hoc chang' },
+    { title: 'Ôn tập', sub: 'Ôn nhanh và luyện theo kỹ năng', to: '/on-tap', icon: 'target', keys: 'on tap ky nang' },
+    {
+        title: 'Luyện đề',
+        sub: 'Ôn hôm nay và luyện theo từng kỹ năng',
+        to: '/on-luyen',
+        icon: 'clipboard',
+        keys: 'on luyen tu vung ngu phap nghe noi doc viet',
+    },
+    {
+        title: 'Đề giao tiếp',
+        sub: 'Chọn phần nghe, nói, đọc và viết',
+        to: '/on-luyen',
+        icon: 'clipboard',
+        keys: 'thi thu de kiem tra tong hop',
+    },
+    { title: 'Sổ tay - Đã lưu', sub: 'Từ và câu đã lưu', to: '/so-tay?tab=mine', icon: 'notebook', keys: 'so tay luu yeu thich' },
+    {
+        title: 'Sổ tay - Tra từ',
+        sub: 'Tra cứu Mường - Việt, toàn bộ từ và câu mẫu',
+        to: '/so-tay',
+        icon: 'bookmark',
+        keys: 'tu dien tu vung cau mau tra cuu',
+    },
     { title: 'Cẩm nang', sub: 'Phương pháp học, phát âm, văn hoá', to: '/cam-nang', icon: 'guide', keys: 'huong dan cam nang' },
     { title: 'Lịch sử học', sub: 'Điểm số từng lần làm bài', to: '/lich-su', icon: 'calendar', keys: 'lich su ket qua diem hoat dong' },
-    { title: 'Tài khoản', sub: 'Hồ sơ, mục tiêu ngày, đổi mật khẩu', to: '/tai-khoan', icon: 'user', keys: 'tai khoan ho so mat khau cai dat dang xuat' },
-    { title: 'Hỗ trợ', sub: 'Nhắn tin cho quản trị viên', to: '/ho-tro', icon: 'mail', keys: 'ho tro lien he admin quan tri gop y bao loi' },
-    { title: 'Phòng chat chung', sub: 'Trao đổi kiến thức cùng cộng đồng người học', to: '/phong-chat', icon: 'chat', keys: 'cong dong tro chuyen hoi dap chat nhan tin' },
-    { title: 'Trợ lý AI Ếch Mường', sub: 'Hỏi đáp về từ vựng, cách học', action: 'chat', icon: 'sparkle', keys: 'ai chatbot hoi dap tro ly' },
+    {
+        title: 'Tài khoản',
+        sub: 'Hồ sơ, mục tiêu ngày, đổi mật khẩu',
+        to: '/tai-khoan',
+        icon: 'user',
+        keys: 'tai khoan ho so mat khau cai dat dang xuat',
+    },
+    {
+        title: 'Hỗ trợ',
+        sub: 'Nhắn tin cho quản trị viên',
+        to: '/ho-tro',
+        icon: 'mail',
+        keys: 'ho tro lien he admin quan tri gop y bao loi',
+    },
+    {
+        title: 'Trợ lý AI Ếch Mường',
+        sub: 'Hỏi đáp về từ vựng, cách học',
+        action: 'chat',
+        icon: 'sparkle',
+        keys: 'ai chatbot hoi dap tro ly',
+    },
     { title: 'Học thử 5 phút', sub: 'Bài học thử không lưu tiến độ', to: '/hoc-thu', icon: 'play', keys: 'hoc thu demo' },
 ];
 
@@ -50,7 +84,7 @@ function buildIndex(stages, { vocabulary: VOCABULARY = [], sentences: SENTENCES 
             icon: s.unlocked ? 'flag' : 'lock',
             title: `Chặng ${s.id}: ${s.title}`,
             sub: s.unlocked ? `${s.completed}/${s.total} bài hoàn thành` : 'Đang khoá',
-            to: `/bai-hoc/chang/${s.id}`,
+            to: `/bai-hoc?chang=${s.id}`,
             locked: !s.unlocked,
             hay: fold(`chang ${s.id} ${s.title} ${s.summary}`),
         });
@@ -58,22 +92,45 @@ function buildIndex(stages, { vocabulary: VOCABULARY = [], sentences: SENTENCES 
             out.push({
                 group: 'lesson',
                 icon: l.status === 'locked' ? 'lock' : l.status === 'done' ? 'check-circle' : l.status === 'soon' ? 'clock' : 'book',
-                title: `Bài ${l.id}: ${l.title}`,
+                title: `Bài ${l.number}: ${l.title}`,
                 sub: `Chặng ${s.id} · ${STATUS_LABEL[l.status]}`,
-                to: `/bai-hoc/${l.id}`,
+                to: `/hoc/${l.id}`,
                 locked: l.status === 'locked' || !s.unlocked,
-                hay: fold(`bai ${l.id} ${l.title} chang ${s.id}`),
+                hay: fold(`bai ${l.number} ${l.title} chang ${s.id}`),
             });
         }
     }
     for (const v of VOCABULARY) {
-        out.push({ group: 'word', icon: 'volume', title: v.word, sub: `${v.meaning} · ${v.topic}`, to: `/so-tay?tab=all&q=${encodeURIComponent(v.word)}`, hay: fold(`${v.word} ${v.meaning} ${v.topic}`), lang: 'mtq' });
+        out.push({
+            group: 'word',
+            icon: 'volume',
+            title: v.word,
+            sub: `${v.meaning} · ${v.topic}`,
+            to: `/so-tay?q=${encodeURIComponent(v.word)}`,
+            hay: fold(`${v.word} ${v.meaning} ${v.topic}`),
+            lang: 'mtq',
+        });
     }
     for (const t of SENTENCES) {
-        out.push({ group: 'word', icon: 'volume', title: t.text, sub: t.meaning, to: `/so-tay?tab=all&q=${encodeURIComponent(t.text)}`, hay: fold(`${t.text} ${t.meaning} ${t.topic}`), lang: 'mtq' });
+        out.push({
+            group: 'word',
+            icon: 'volume',
+            title: t.text,
+            sub: t.meaning,
+            to: `/so-tay?q=${encodeURIComponent(t.text)}`,
+            hay: fold(`${t.text} ${t.meaning} ${t.topic}`),
+            lang: 'mtq',
+        });
     }
     for (const a of HANDBOOK) {
-        out.push({ group: 'article', icon: 'guide', title: a.title, sub: `${a.category}${a.draft ? ' · Đang biên soạn' : ''}`, to: `/cam-nang?bai=${a.id}`, hay: fold(`${a.title} ${a.excerpt} ${a.category}`) });
+        out.push({
+            group: 'article',
+            icon: 'guide',
+            title: a.title,
+            sub: `${a.category}${a.draft ? ' · Đang biên soạn' : ''}`,
+            to: `/cam-nang?bai=${a.id}`,
+            hay: fold(`${a.title} ${a.excerpt} ${a.category}`),
+        });
     }
     return out;
 }
@@ -122,7 +179,10 @@ export default function GlobalSearch({ stages }) {
     const index = useMemo(() => buildIndex(stages, refs ?? undefined), [stages, refs]);
     const results = useMemo(() => search(index, q), [index, q]);
     const grouped = useMemo(
-        () => GROUPS.map((g) => ({ ...g, items: results.filter((r) => r.group === g.key).slice(0, g.key === 'lesson' ? 6 : 5) })).filter((g) => g.items.length),
+        () =>
+            GROUPS.map((g) => ({ ...g, items: results.filter((r) => r.group === g.key).slice(0, g.key === 'lesson' ? 6 : 5) })).filter(
+                (g) => g.items.length
+            ),
         [results]
     );
     const flat = grouped.flatMap((g) => g.items);
@@ -208,7 +268,10 @@ export default function GlobalSearch({ stages }) {
                             <p>
                                 Không tìm thấy kết quả cho “<b>{q}</b>”.
                             </p>
-                            <button type="button" className="gsearch__ask" onClick={() => {
+                            <button
+                                type="button"
+                                className="gsearch__ask"
+                                onClick={() => {
                                     const text = q.trim();
                                     setOpen(false);
                                     setQ('');
@@ -245,7 +308,7 @@ export default function GlobalSearch({ stages }) {
                                                 </strong>
                                                 <small>{it.sub}</small>
                                             </span>
-                                            {it.locked ? <Icon name="lock-small" size={14} /> : <Icon name="arrow-right" size={14} />}
+                                            {it.locked ? <Icon name="lock-small" size={16} /> : <Icon name="arrow-right" size={16} />}
                                         </button>
                                     );
                                 })}

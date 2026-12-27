@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import Icon from './Icon.jsx';
 
 /**
     * Floating vocabulary chip from the hero.
-    * Front: Mường word + "chạm để học". Back: Vietnamese meaning.
+    * Front: Mường word + a flip icon. Back: Vietnamese meaning.
     */
 export default function WordChip({ word, meaning, className = '', style }) {
     const [flipped, setFlipped] = useState(false);
@@ -18,7 +19,7 @@ export default function WordChip({ word, meaning, className = '', style }) {
             <span className="word-chip__inner">
                 <span className="word-chip__face word-chip__front">
                     <strong>{word}</strong>
-                    <small>chạm để học</small>
+                    <Icon name="refresh" size={14} />
                 </span>
                 <span className="word-chip__face word-chip__back">
                     <strong>{word}</strong>
