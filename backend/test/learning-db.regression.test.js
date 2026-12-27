@@ -79,6 +79,8 @@ if (process.env.RUN_DB_TESTS !== 'true' || !dedicatedTestDatabase(process.env.TE
     test('PostgreSQL: replayed review token schedules once; reopening supports early review', async () => {
         // The deliberately wrong build answers from the preceding attempt are now due cards.
         const [card] = await reviewService.queue(userId);
+        assert.equal(card.lessonNumber, 1);
+        assert.equal((await reviewService.list(userId))[0].lessonNumber, 1);
         assert.ok(card);
         const results = await Promise.allSettled([
             reviewService.answer(userId, card.itemId, ITEMS[card.itemId].answer, card.reviewToken),
