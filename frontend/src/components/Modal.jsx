@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from './Icon.jsx';
 
-export default function Modal({ open, onClose, title, icon, className = '', children, footer }) {
+/** `closable={false}` leaves out the X button; Escape and a click outside still close the dialog. */
+export default function Modal({ open, onClose, title, icon, className = '', closable = true, children, footer }) {
     const ref = useRef(null);
     // callers usually pass an inline `onClose`; keeping it in a ref stops the effect below from
     // re-running (and stealing focus from an input inside the dialog) on every parent render
@@ -53,9 +54,11 @@ export default function Modal({ open, onClose, title, icon, className = '', chil
                     <header className="modal__head">
                         {icon}
                         <h2 id="modal-title">{title}</h2>
-                        <button className="icon-btn" onClick={onClose} aria-label="Đóng">
-                            <Icon name="x" size={20} />
-                        </button>
+                        {closable && (
+                            <button className="icon-btn" onClick={onClose} aria-label="Đóng">
+                                <Icon name="x" size={20} />
+                            </button>
+                        )}
                     </header>
                     <div className="modal__body">{children}</div>
                     {footer && <footer className="modal__foot">{footer}</footer>}
