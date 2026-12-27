@@ -97,6 +97,30 @@ function optionsFor(entry, field) {
     return [entry[field], ...new Set(choices)].slice(0, 4);
 }
 
+/** Lesson 16: who speaks and who listens. [question, options with the answer first, explanation] */
+const ROLE_QUESTIONS = [
+    ['Lan nói với An. Trong cặp ho – gia, Lan dùng từ nào để chỉ mình?', ['ho', 'gia', 'ông', 'mệ'],
+        'Lan là người nói nên tự xưng là “ho”. Trong cặp này, “gia” chỉ người nghe.'],
+    ['An đáp lời Lan. Lúc này, từ nào trong cặp ho – gia chỉ Lan?', ['gia', 'ho', 'mạng', 'eeng'],
+        'Khi An đáp, Lan trở thành người nghe. Cách xưng hô thực tế còn tùy quan hệ và hoàn cảnh.'],
+    ['Mai là con gái của bà Hoa. Khi kể về mẹ mình, Mai dùng từ nào?', ['mạng', 'mệ', 'con cái', 'mạng cái'],
+        'Từ góc nhìn của Mai, bà Hoa là mẹ. “Mạng” nghĩa là mẹ.'],
+    ['Bà Hoa kể về Mai, con gái mình. Bà dùng cụm từ nào để chỉ Mai?', ['con cái', 'thôn cái', 'mạng cái', 'con tứa'],
+        'Đổi sang góc nhìn của bà Hoa, Mai là con gái. Trong tư liệu này, “con cái” chỉ con gái.'],
+    ['Nam là em trai của Mai. Nam giới thiệu chị gái mình bằng cụm từ nào?', ['mạng cái', 'mạng du', 'thôn cái', 'con cái'],
+        'Với Nam, Mai là chị gái. “Mạng cái” nghĩa là chị gái, còn “mạng du” là chị dâu.'],
+    ['Đến lượt Mai giới thiệu Nam. Mai dùng từ nào có nghĩa là “em”?', ['ún', 'tứa', 'cái', 'mệ'],
+        'Nam nhỏ tuổi hơn Mai. Trong quan hệ anh chị em, “ún” nghĩa là em.'],
+    ['Bà Hoa có con gái là Mai. Con trai của Mai gọi bà Hoa là bà ngoại. Chọn cụm từ tương ứng.', ['mệ mộông', 'mệ dạ', 'ông mộông', 'ông tá'],
+        'Bà Hoa là mẹ của mẹ nên là bà ngoại, tức “mệ mộông”.'],
+    ['Bà Hoa giới thiệu con trai của Mai với bạn bè. Cụm từ nào chỉ cháu trai của bà?', ['thôn tứa', 'con tứa', 'thôn cái', 'eeng tứa'],
+        'Với Mai, cậu bé là con trai. Với bà Hoa, cậu bé là cháu trai, tức “thôn tứa”.'],
+    ['Nam có một con gái. Từ góc nhìn của cô bé, bà Hoa là mẹ của bố. Chọn cách gọi.', ['mệ dạ', 'mệ mộông', 'mạng', 'ý'],
+        'Cô bé gọi mẹ của bố là bà nội, tức “mệ dạ”. Cũng là bà Hoa nhưng phía gia đình đã thay đổi.'],
+    ['Bà Hoa kể về con gái của Nam. Cụm từ nào chỉ cô bé theo góc nhìn của bà?', ['thôn cái', 'con cái', 'mạng cái', 'thôn tứa'],
+        'Nam là con trai của bà Hoa. Con gái của Nam là cháu gái của bà, tức “thôn cái”.'],
+];
+
 export function verifiedLessons() {
     const groups = WORD_GROUPS.map((group) => ({
         ...group,
@@ -145,12 +169,20 @@ export function verifiedLessons() {
             },
         ]),
     };
-    const review = {
-        key: 'on-tap', title: 'Ôn tập: xưng hô và gia đình theo tư liệu', minutes: 8, words: [],
-        goals: ['Ôn cách gọi thành viên gia đình', 'Nhận ra các tổ hợp dễ nhầm với tiếng Việt', 'Đạt ngưỡng hoàn thành bằng câu trả lời đúng ngay lần đầu'],
-        items: [...groups.flatMap((group) => group.items.filter((_item, i) => i % 4 === 0)), ...sentences.items.filter((item) => item.kind === 'order')],
+    const roles = {
+        key: 'doi-vai', title: 'Đổi vai trong giao tiếp gia đình', minutes: 8, words: [],
+        goals: ['Xác định ai đang nói và ai đang nghe', 'Chọn từ chỉ người thân theo góc nhìn của người nói', 'Đổi cách gọi khi hai người đổi vai'],
+        items: ROLE_QUESTIONS.map(([before, options, explain], i) => {
+            const [answer] = options;
+            const entry = allWords.find((w) => w.word === answer);
+            return {
+                id: `doi-vai-16-${i + 1}`, part: 'build', kind: 'fill',
+                prompt: 'Chọn cách xưng hô theo vai giao tiếp', before, options, answer, explain,
+                save: { type: 'word', ref: entry.id }, reference: referenceAt(entry.page),
+            };
+        }),
     };
-    return [...groups, sentences, review];
+    return [...groups, sentences, roles];
 }
 
 export function sourceArticle() {
