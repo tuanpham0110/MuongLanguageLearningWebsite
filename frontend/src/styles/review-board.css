@@ -376,7 +376,7 @@
         max-width: 62%;
         font-size: var(--type-label);
     }
-    .review-hero .btn--lg {
+    .review-hero .btn.btn--lg {
         min-height: 44px;
         margin-top: var(--s-3);
         padding-inline: 16px;
