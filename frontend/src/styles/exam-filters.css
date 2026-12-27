@@ -1,0 +1,65 @@
+.catalog176 .tools176 {
+    position: relative;
+}
+.catalog176 .panel176 {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 15;
+    width: min(480px, 100%);
+    max-height: min(560px, calc(100dvh - 152px));
+    margin: 0;
+    overflow: auto;
+    grid-template-columns: 100%;
+    padding: 18px 20px;
+    gap: 14px;
+    background: var(--surface, #fff);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow:
+        0 10px 30px #123f2a1c,
+        0 2px 6px #123f2a09;
+}
+.catalog176 .panel176 fieldset,
+.catalog176 .panel176 fieldset + fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
+    border: 0;
+    padding: 0;
+}
+.catalog176 .panel176 legend {
+    padding-bottom: 6px;
+}
+.catalog176 .panel176 .p12-check {
+    padding: 6px 8px;
+    min-height: 38px;
+}
+.catalog176 .panel176 fieldset + fieldset .p12-check:first-of-type {
+    grid-column: auto;
+}
+.catalog176 .panel176 .actions176 {
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.catalog176 .panel176 .actions176 small {
+    flex-basis: 100%;
+}
+.catalog176 .panel176 .actions176 .btn {
+    height: 40px;
+    padding-inline: 14px;
+}
+@media (max-width: 760px) {
+    .catalog176 .panel176 {
+        padding: 14px;
+        gap: var(--s-3);
+        max-height: calc(100dvh - 188px);
+    }
+    .catalog176 .panel176 fieldset,
+    .catalog176 .panel176 fieldset + fieldset {
+        gap: var(--s-1);
+    }
+    .catalog176 .panel176 .p12-check {
+        padding: 6px 4px;
+        min-height: 42px;
+    }
+}
