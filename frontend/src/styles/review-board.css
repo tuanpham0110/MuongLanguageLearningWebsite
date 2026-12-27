@@ -140,9 +140,11 @@
 /* Setup dialog */
 .modal--review .modal__dialog {
     width: min(100%, 508px);
+    border-radius: 12px;
 }
 .modal--review .modal__head {
     align-items: center;
+    gap: var(--s-3);
     padding: var(--s-6) var(--s-8) 0;
 }
 .modal--review .modal__head h2 {
@@ -154,6 +156,11 @@
     justify-items: stretch;
     gap: var(--s-5);
     padding: var(--s-5) var(--s-8) var(--s-6);
+    color: var(--forest-950);
+}
+.modal--replace .modal__body {
+    gap: 22px;
+    padding-top: 0;
 }
 .modal--review .skill-art {
     flex: none;
@@ -199,8 +206,9 @@
     border: 1px solid #d7ded2;
     border-radius: 8px;
     background: var(--surface);
+    color: inherit;
     font-size: var(--type-compact);
-    font-weight: var(--weight-medium);
+    font-weight: 500;
     cursor: pointer;
     transition:
         background-color 0.14s ease,
@@ -229,6 +237,7 @@
     border: 1.5px solid #14764a;
     background: #eff9e6;
     color: #0b643a;
+    font-weight: var(--weight-medium);
 }
 :is(.review-setup__scopes, .review-setup__row) .is-picked:hover {
     background: var(--leaf-100);
@@ -241,8 +250,11 @@
     color: #506659;
     font-size: var(--type-label);
 }
+.review-setup__field + .btn {
+    margin-top: 2px;
+}
 .review-setup__total {
-    margin-top: calc(var(--s-2) * -1);
+    margin-top: -10px;
     text-align: center;
 }
 .review-setup__topics button {
@@ -252,8 +264,10 @@
     width: 100%;
     min-height: 50px;
     padding: var(--s-3);
+    border: 0;
     border-bottom: 1px solid #e5ebde;
-    font-weight: var(--weight-medium);
+    background: none;
+    font-weight: 500;
     text-align: left;
     cursor: pointer;
 }
@@ -396,16 +410,38 @@
     .review-skill .review-skill__go {
         display: none;
     }
+    .modal--review {
+        padding: var(--s-3);
+    }
+    .modal--review .modal__dialog::before {
+        content: '';
+        display: block;
+        width: 42px;
+        height: 4px;
+        margin: var(--s-5) auto 0;
+        border-radius: 9px;
+        background: #dde1d8;
+    }
     .modal--review .modal__head {
-        padding: var(--s-5) var(--s-5) 0;
+        padding: var(--s-3) var(--s-5) 0;
     }
     .modal--review .modal__body {
         gap: var(--s-4);
         padding: var(--s-4) var(--s-5) var(--s-6);
     }
+    .modal--replace .modal__body {
+        gap: 22px;
+        padding-top: 0;
+    }
     .modal--review .skill-art {
         width: 44px;
         height: 44px;
+    }
+    .review-setup__field + .btn {
+        margin-top: 6px;
+    }
+    .review-setup__total {
+        margin-top: -6px;
     }
     .review-setup__scopes {
         gap: var(--s-2);

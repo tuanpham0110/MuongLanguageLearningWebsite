@@ -213,25 +213,25 @@ export default function ReviewBoard({ user, overview, words, catalog, view, onVi
             )}
             <Modal
                 open={!!replacing}
+                className="modal--review modal--replace"
+                closable={false}
                 onClose={() => setReplacing(null)}
                 title="Bạn đang có phiên ôn dở"
-                footer={
-                    <>
-                        <Button variant="outline" onClick={() => openSetup(replacing, { replace: true })}>
-                            Bắt đầu phiên mới
-                        </Button>
-                        <Button
-                            onClick={() => {
-                                setReplacing(null);
-                                setRunning(true);
-                            }}
-                        >
-                            Tiếp tục phiên cũ
-                        </Button>
-                    </>
-                }
             >
-                Bắt đầu phiên mới sẽ thay thế phiên đang lưu.
+                <p className="review-setup__hint">Bắt đầu phiên mới sẽ thay thế phiên đang lưu.</p>
+                <Button
+                    size="lg"
+                    block
+                    onClick={() => {
+                        setReplacing(null);
+                        setRunning(true);
+                    }}
+                >
+                    Tiếp tục phiên cũ
+                </Button>
+                <Button size="lg" block variant="outline" onClick={() => openSetup(replacing, { replace: true })}>
+                    Bắt đầu phiên mới
+                </Button>
             </Modal>
         </div>
     );
