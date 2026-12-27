@@ -79,7 +79,8 @@ export async function request(method, path, { body, form, auth = true, signal, r
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const current = auth ? session() : null;
     const token = current?.token ?? null;
-    const sessionChanged = () => new ApiError('Phiên đăng nhập đã thay đổi. Vui lòng tải lại trang.', undefined, { status: 409, code: 'session-changed' });
+    const sessionChanged = () =>
+        new ApiError('Phiên đăng nhập đã thay đổi. Vui lòng tải lại trang.', undefined, { status: 409, code: 'session-changed' });
     if (auth && boundAccountId !== undefined && (current?.user?.id ?? null) !== boundAccountId) throw sessionChanged();
     if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -103,7 +104,8 @@ export async function request(method, path, { body, form, auth = true, signal, r
     const requestError = (e) => {
         if (ctrl.signal.reason instanceof ApiError) return ctrl.signal.reason;
         if (signal?.aborted) return signal.reason ?? e;
-        if (ctrl.signal.reason?.name === 'TimeoutError') return new ApiError('Máy chủ phản hồi quá lâu. Vui lòng thử lại.', undefined, { status: 408 });
+        if (ctrl.signal.reason?.name === 'TimeoutError')
+            return new ApiError('Máy chủ phản hồi quá lâu. Vui lòng thử lại.', undefined, { status: 408 });
         if (e instanceof ApiError) return e;
         return new ApiError('Không kết nối được máy chủ. Kiểm tra mạng hoặc thử lại sau.', undefined, { status: 0, code: 'network' });
     };
@@ -127,7 +129,11 @@ export async function request(method, path, { body, form, auth = true, signal, r
                 clearSession();
                 window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
             }
-            throw new ApiError(data.message || 'Đã có lỗi xảy ra.', data.field, { status: res.status, code: data.code, verificationToken: data.verificationToken });
+            throw new ApiError(data.message || 'Đã có lỗi xảy ra.', data.field, {
+                status: res.status,
+                code: data.code,
+                verificationToken: data.verificationToken,
+            });
         }
         if (raw && res.body) {
             const reader = res.body.getReader();
@@ -138,40 +144,43 @@ export async function request(method, path, { body, form, auth = true, signal, r
                 ctrl.signal.removeEventListener('abort', onBodyAbort);
                 cleanup();
             };
-            const bodyStream = new ReadableStream({
-                start(controller) {
-                    onBodyAbort = () => {
-                        if (finished) return;
-                        finish();
-                        reader.cancel(ctrl.signal.reason).catch(() => {});
-                        controller.error(requestError(ctrl.signal.reason));
-                    };
-                    ctrl.signal.addEventListener('abort', onBodyAbort, { once: true });
-                    if (ctrl.signal.aborted) onBodyAbort();
-                },
-                async pull(controller) {
-                    try {
-                        checkSession();
-                        const { value, done } = await reader.read();
-                        if (finished) return;
-                        checkSession();
-                        if (done) {
+            const bodyStream = new ReadableStream(
+                {
+                    start(controller) {
+                        onBodyAbort = () => {
+                            if (finished) return;
                             finish();
-                            controller.close();
-                        } else controller.enqueue(value);
-                    } catch (e) {
-                        if (finished) return;
+                            reader.cancel(ctrl.signal.reason).catch(() => {});
+                            controller.error(requestError(ctrl.signal.reason));
+                        };
+                        ctrl.signal.addEventListener('abort', onBodyAbort, { once: true });
+                        if (ctrl.signal.aborted) onBodyAbort();
+                    },
+                    async pull(controller) {
+                        try {
+                            checkSession();
+                            const { value, done } = await reader.read();
+                            if (finished) return;
+                            checkSession();
+                            if (done) {
+                                finish();
+                                controller.close();
+                            } else controller.enqueue(value);
+                        } catch (e) {
+                            if (finished) return;
+                            finish();
+                            reader.cancel(e).catch(() => {});
+                            controller.error(requestError(e));
+                        }
+                    },
+                    cancel(reason) {
                         finish();
-                        reader.cancel(e).catch(() => {});
-                        controller.error(requestError(e));
-                    }
+                        ctrl.abort(reason);
+                        return reader.cancel(reason);
+                    },
                 },
-                cancel(reason) {
-                    finish();
-                    ctrl.abort(reason);
-                    return reader.cancel(reason);
-                },
-            }, { highWaterMark: 0 });
+                { highWaterMark: 0 }
+            );
             handedOff = true;
             return new Response(bodyStream, { status: res.status, statusText: res.statusText, headers: res.headers });
         }
@@ -203,9 +212,13 @@ export const auth = {
 
     async login({ email, password, remember }) {
         try {
-            return openSession(await post('/auth/login', { email: email.trim(), password, remember: !!remember }, { auth: false }), remember);
+            return openSession(
+                await post('/auth/login', { email: email.trim(), password, remember: !!remember }, { auth: false }),
+                remember
+            );
         } catch (e) {
-            if (e.code === 'unverified') write(localStorage, PENDING_KEY, { email: email.trim(), purpose: 'verify', verificationToken: e.verificationToken });
+            if (e.code === 'unverified')
+                write(localStorage, PENDING_KEY, { email: email.trim(), purpose: 'verify', verificationToken: e.verificationToken });
             throw e;
         }
     },
@@ -245,7 +258,10 @@ export const auth = {
     async resendOtp() {
         const p = auth.pending();
         if (!p) throw new ApiError('Phiên xác thực đã hết hạn. Vui lòng thực hiện lại.');
-        if (p.purpose === 'verify' && !p.verificationToken) throw new ApiError('Phiên xác thực đăng ký đã hết hạn. Vui lòng đăng ký lại hoặc đăng nhập bằng mật khẩu đã chọn.', undefined, { code: 'verification-expired' });
+        if (p.purpose === 'verify' && !p.verificationToken)
+            throw new ApiError('Phiên xác thực đăng ký đã hết hạn. Vui lòng đăng ký lại hoặc đăng nhập bằng mật khẩu đã chọn.', undefined, {
+                code: 'verification-expired',
+            });
         await post('/auth/otp/resend', { email: p.email, purpose: p.purpose, verificationToken: p.verificationToken }, { auth: false });
         return true;
     },
@@ -254,8 +270,15 @@ export const auth = {
     async verifyOtp({ code }) {
         const p = auth.pending();
         if (!p) throw new ApiError('Phiên xác thực đã hết hạn. Vui lòng thực hiện lại.');
-        if (p.purpose === 'verify' && !p.verificationToken) throw new ApiError('Phiên xác thực đăng ký đã hết hạn. Vui lòng đăng ký lại hoặc đăng nhập bằng mật khẩu đã chọn.', undefined, { code: 'verification-expired' });
-        const r = await post('/auth/otp/verify', { email: p.email, purpose: p.purpose, code, verificationToken: p.verificationToken }, { auth: false });
+        if (p.purpose === 'verify' && !p.verificationToken)
+            throw new ApiError('Phiên xác thực đăng ký đã hết hạn. Vui lòng đăng ký lại hoặc đăng nhập bằng mật khẩu đã chọn.', undefined, {
+                code: 'verification-expired',
+            });
+        const r = await post(
+            '/auth/otp/verify',
+            { email: p.email, purpose: p.purpose, code, verificationToken: p.verificationToken },
+            { auth: false }
+        );
         if (p.purpose === 'reset') {
             write(localStorage, PENDING_KEY, { ...p, verified: true, resetToken: r.resetToken });
             return { purpose: 'reset', user: null };
@@ -331,6 +354,10 @@ export const learning = {
     /** Verified words/sentences with `weak` = how much the learner needs to practise them. */
     practiceWords: () => get('/me/practice/words'),
     setGoal: (goal) => put('/me/goal', { goal }).then((r) => r.goal),
+    /** Ids of bookmarked handbook articles, newest first; saving and removing return the new list. */
+    savedArticles: () => get('/me/saved-articles'),
+    saveArticle: (id) => put(`/me/saved-articles/${encodeURIComponent(id)}`),
+    unsaveArticle: (id) => del(`/me/saved-articles/${encodeURIComponent(id)}`),
 
     /** Public, account-free data. */
     vocabulary: () => get('/content/vocabulary', { auth: false }),
@@ -339,8 +366,12 @@ export const learning = {
 
 export const content = {
     /** { total, items } – verified entries only; `approximate` marks matches found without tone marks. */
-    dictionary: ({ q = '', dir = 'all', limit = 30, offset = 0 } = {}, signal) =>
-        get(`/content/dictionary?${new URLSearchParams({ q, dir, limit, offset })}`, { auth: false, signal }),
+    dictionary: ({ q = '', dir = 'all', type = 'all', lesson, topic, limit = 30, offset = 0 } = {}, signal) => {
+        const query = new URLSearchParams({ q, dir, type, limit, offset });
+        if (lesson) query.set('lesson', lesson);
+        if (topic) query.set('topic', topic);
+        return get(`/content/dictionary?${query}`, { auth: false, signal });
+    },
     summary: () => get('/content/summary', { auth: false }),
     trial: () => get('/content/trial', { auth: false }),
     trialAnswer: (itemId, response) => post('/content/trial/answers', { itemId, response }, { auth: false }),
@@ -355,6 +386,16 @@ export const review = {
     },
     list: () => get('/me/review'),
     answer: (itemId, response, reviewToken) => post('/me/review/answers', { itemId, response, reviewToken }),
+};
+
+/* ───────────── Practice papers (Luyện đề) ───────────── */
+export const exams = {
+    list: () => get('/me/exams'),
+    /** Latest attempts with the result of every section. */
+    history: () => get('/me/exams/history'),
+    /** { questions, token, … } – the token names the questions and is needed to hand the paper in. */
+    start: (key, sections) => post('/me/exams', { key, sections }),
+    submit: (token, answers, durationSec) => post('/me/exams/submit', { token, answers, durationSec }),
 };
 
 const E = (id) => `/me/notebook/${encodeURIComponent(id)}`;
@@ -374,6 +415,14 @@ export const support = {
     unread: (signal) => get('/me/support/unread', { signal }),
     markRead: (messageIds, signal) => post('/me/support/read', { messageIds }, { signal }),
     send: (body, clientMessageId) => post('/me/support', { body, clientMessageId }),
+};
+
+/* ───────────── Ratings from learners ───────────── */
+export const feedback = {
+    /** { total, average, items, mine } – approved ones, and the learner's own whatever its status. */
+    list: () => get('/feedback'),
+    save: (rating, body) => put('/feedback', { rating, body }),
+    remove: () => del('/feedback'),
 };
 
 export const messages = {
@@ -410,6 +459,9 @@ export const admin = {
     unread: (signal) => get('/admin/support/unread', { signal }),
     thread: (userId, signal) => get(`/admin/support/${userId}`, { signal }),
     markRead: (userId, messageIds, signal) => post(`/admin/support/${userId}/read`, { messageIds }, { signal }),
+    feedback: () => get('/admin/feedback'),
+    /** `at` = the version that was read, so an edit made meanwhile is not approved unseen. */
+    setFeedback: (id, status, at) => patch(`/admin/feedback/${id}`, { status, at }),
     reply: (userId, body, clientMessageId) => post(`/admin/support/${userId}`, { body, clientMessageId }),
 };
 
@@ -448,7 +500,18 @@ let metaPromise = null;
 export function getMeta() {
     metaPromise ??= get('/meta', { auth: false }).catch(() => {
         metaPromise = null;
-        return { ai: false, aiModel: null, speech: false, speechEngine: null, mail: false, emailVerification: true, passwordReset: true, googleClientId: null, microsoftClientId: null, supportEmail: null };
+        return {
+            ai: false,
+            aiModel: null,
+            speech: false,
+            speechEngine: null,
+            mail: false,
+            emailVerification: true,
+            passwordReset: true,
+            googleClientId: null,
+            microsoftClientId: null,
+            supportEmail: null,
+        };
     });
     return metaPromise;
 }
