@@ -2,7 +2,7 @@ import { prisma } from '../../lib/prisma.js';
 import { notFound } from '../../lib/errors.js';
 import { ms } from '../../lib/time.js';
 import { getContent } from '../content/content.service.js';
-import { allEntries } from '../content/dictionary.js';
+import { allEntries, lessonLookup } from '../content/dictionary.js';
 
 const toEntry = (n) => ({
     id: n.entryId,
@@ -23,7 +23,8 @@ export const notebookService = {
     async list(userId) {
         const [C, rows] = await Promise.all([getContent(), prisma.notebookEntry.findMany({ where: { userId }, orderBy: { savedAt: 'desc' } })]);
         const cat = new Map(allEntries(C, { pending: true }).map((e) => [e.id, e]));
-        return rows.filter((r) => cat.has(r.entryId)).map((r) => ({ ...cat.get(r.entryId), ...toEntry(r) }));
+        const lessonOf = lessonLookup(C);
+        return rows.filter((r) => cat.has(r.entryId)).map((r) => ({ ...cat.get(r.entryId), lesson: lessonOf(cat.get(r.entryId)), ...toEntry(r) }));
     },
 
     /**
