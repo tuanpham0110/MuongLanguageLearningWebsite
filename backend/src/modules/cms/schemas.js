@@ -164,6 +164,7 @@ const langFields = {
     dialect: optional(120),
     source: optional(300),
     audioUrl: mediaUrl,
+    pending: z.boolean({ error: 'Trạng thái đối chiếu không hợp lệ.' }).optional(),
 };
 
 export const vocabularyInput = z.object({

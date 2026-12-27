@@ -55,8 +55,14 @@ async function load() {
         ITEMS,
         PARTS,
         PASS_THRESHOLD: env.PASS_THRESHOLD,
-        VOCABULARY: vocabulary.map(({ position, ...v }) => ({ ...v, note: v.note ?? undefined })),
-        SENTENCES: sentences.map(({ position, ...s }) => s),
+        // Everything that teaches, tests or feeds the AI reads these two lists: confirmed entries only.
+        VOCABULARY: vocabulary.filter((v) => !v.pending).map(({ position, pending, ...v }) => ({ ...v, note: v.note ?? undefined })),
+        SENTENCES: sentences.filter((s) => !s.pending).map(({ position, pending, ...s }) => s),
+        // Look-up only, always labelled "Cần đối chiếu".
+        PENDING: {
+            VOCABULARY: vocabulary.filter((v) => v.pending).map(({ position, ...v }) => v),
+            SENTENCES: sentences.filter((s) => s.pending).map(({ position, ...s }) => s),
+        },
         HANDBOOK: handbook.map(({ position, ...a }) => ({ ...a, body: Array.isArray(a.body) ? a.body.map((b) => b.p ? { ...b, p: formatGuidance(b.p, env.PASS_THRESHOLD) } : b) : a.body ?? undefined })),
     };
 }

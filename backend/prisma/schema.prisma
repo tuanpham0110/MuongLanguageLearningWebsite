@@ -139,6 +139,8 @@ model Vocabulary {
   /// nguồn kiểm chứng (người bản địa, tài liệu…)
   source   String?
   audioUrl String?
+  /// waiting for a native speaker to confirm: shown with a warning, never taught or tested
+  pending  Boolean @default(false)
 }
 
 model Sentence {
@@ -152,6 +154,8 @@ model Sentence {
   dialect  String?
   source   String?
   audioUrl String?
+  /// waiting for a native speaker to confirm: shown with a warning, never taught or tested
+  pending  Boolean @default(false)
 }
 
 /// Images / recordings uploaded by admins, served at /api/media/:id.
