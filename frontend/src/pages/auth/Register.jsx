@@ -61,7 +61,7 @@ export default function Register() {
             <form className="auth-form" onSubmit={onSubmit} noValidate>
                 {emailDisabled && <FormAlert>Đăng ký bằng email tạm thời chưa khả dụng. Bạn có thể dùng tài khoản Google/Microsoft bên dưới nếu được bật.</FormAlert>}
                 <FormAlert>{formError}</FormAlert>
-                <TextField label="Họ và tên" icon="user" autoComplete="name" value={form.name} onChange={set('name')} error={errors.name} autoFocus />
+                <TextField label="Họ và tên" icon="user" autoComplete="name" value={form.name} onChange={set('name')} error={errors.name} />
                 <TextField label="Email" icon="mail" type="email" autoComplete="email" value={form.email} onChange={set('email')} error={errors.email} />
                 <TextField
                     label="Mật khẩu"
@@ -89,7 +89,7 @@ export default function Register() {
                             Điều khoản sử dụng
                         </Link>{' '}
                         và{' '}
-                        <Link to="/bao-mat" target="_blank" className="link">
+                        <Link to="/bao-mat" target="_blank" className="link privacy16">
                             Chính sách bảo mật
                         </Link>
                     </Checkbox>
