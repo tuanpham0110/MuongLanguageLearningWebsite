@@ -8,18 +8,19 @@ test('resource guides preserve existing articles, edits and live vocabulary with
     const content = { HANDBOOK: [original, edited], VOCABULARY: [{ id: 'word' }], SENTENCES: [{ id: 'sentence' }] };
     const before = structuredClone(content);
     const result = publicHandbook(content);
-    assert.equal(result.articles.length, 4);
+    assert.equal(result.articles.length, PUBLIC_KNOWLEDGE_ARTICLES.length + 1);
     assert.equal(result.articles[0], original);
     assert.equal(result.articles[1], edited);
     assert.equal(result.vocabulary, content.VOCABULARY);
     assert.equal(result.sentences, content.SENTENCES);
     assert.deepEqual(content, before);
-    assert.equal(publicHandbook({}).articles.length, 3);
+    assert.equal(publicHandbook({}).articles.length, PUBLIC_KNOWLEDGE_ARTICLES.length);
+    assert.equal(publicHandbook({ HANDBOOK: [{ id: 'draft', draft: true }] }).articles.some((a) => a.id === 'draft'), false);
 });
 
 test('catalog points to attributed public HTTPS sources and valid related reading', () => {
-    assert.equal(new Set(PUBLIC_RESOURCES.map((r) => r.id)).size, 6);
-    assert.equal(new Set(PUBLIC_KNOWLEDGE_ARTICLES.map((a) => a.id)).size, 3);
+    assert.equal(new Set(PUBLIC_RESOURCES.map((r) => r.id)).size, PUBLIC_RESOURCES.length);
+    assert.equal(new Set(PUBLIC_KNOWLEDGE_ARTICLES.map((a) => a.id)).size, PUBLIC_KNOWLEDGE_ARTICLES.length);
     for (const resource of PUBLIC_RESOURCES) {
         assert.equal(new URL(resource.url).protocol, 'https:');
         assert.ok(resource.title && resource.provider && resource.dialect && resource.access);
@@ -65,8 +66,8 @@ test('anonymous handbook API serves new knowledge and resources with existing da
     assert.equal(response.status, 200);
     const result = await response.json();
     assert.equal(result.articles[0].id, 'db-article');
-    assert.equal(result.articles.length, 4);
-    assert.equal(result.resources.length, 6);
+    assert.equal(result.articles.length, PUBLIC_KNOWLEDGE_ARTICLES.length + 1);
+    assert.equal(result.resources.length, PUBLIC_RESOURCES.length);
     assert.deepEqual(result.vocabulary, []);
     assert.deepEqual(result.sentences, []);
 });
