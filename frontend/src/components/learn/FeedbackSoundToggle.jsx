@@ -17,7 +17,7 @@ export default function FeedbackSoundToggle() {
                 if (!enabled) void prepareFeedbackSound();
             }}
         >
-            <Icon name={enabled ? 'volume' : 'volume-off'} size={18} />
+            <Icon name={enabled ? 'volume' : 'volume-off'} size={20} />
             <span>Âm thanh: {enabled ? 'Bật' : 'Tắt'}</span>
         </button>
     );
