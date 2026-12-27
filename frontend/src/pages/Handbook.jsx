@@ -1,255 +1,339 @@
-import { useMemo, useState } from 'react';
+import { useState, useEffect, useRef, useMemo, useLayoutEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, EmptyState, ErrorState, Skeleton, TextField } from '../components/ui.jsx';
 import Icon from '../components/Icon.jsx';
-import SourceCitation from '../components/SourceCitation.jsx';
-import SpeakButton from '../components/learn/SpeakButton.jsx';
-import { learning } from '../services/api.js';
+import SearchField from '../components/SearchField.jsx';
+import { Button, EmptyState, ErrorState, Skeleton } from '../components/ui.jsx';
+import { useToast } from '../context/ToastContext.jsx';
 import useAsync from '../hooks/useAsync.js';
-import '../styles/resources.css';
+import QuickReader from './handbook/QuickReader.jsx';
+import {
+    TOPIC_ART,
+    FEATURED_ID,
+    TOPICS,
+    displayTitle,
+    featuredRank,
+    fold,
+    readingMinutes,
+    readingPlaces,
+    searchText,
+    topicCover,
+    topicOf,
+} from './handbook/articles.js';
+import { ArticleRow, ResourceItem } from './handbook/parts.jsx';
+import { learning } from '../services/api.js';
 
-const fold = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+const SECTIONS = [
+    { key: null, label: 'Khám phá' },
+    { key: 'nguon', label: 'Tài liệu' },
+    { key: 'da-luu', label: 'Đã lưu', icon: 'bookmark' },
+];
 
-/** Public sources stay external; only verified HTTPS addresses become links. */
-export function PublicResourceCard({ resource, onRead }) {
-    let href = null;
-    try {
-        const url = new URL(resource.url);
-        if (url.protocol === 'https:') href = url.href;
-    } catch { /* Invalid source addresses remain visible without a link. */ }
+const ALL = 'Tất cả';
 
-    return (
-        <article className="resource-card">
-            <div className="resource-card__meta">
-                <span className="tag tag--muted">{resource.type}</span>
-                <span>{resource.provider}</span>
-            </div>
-            <h2>{resource.title}</h2>
-            <p className="resource-card__description">{resource.description}</p>
-            {(resource.dialect || resource.access) && (
-                <dl className="resource-card__details">
-                    {resource.dialect && <div><dt>Vùng/ngữ liệu</dt><dd>{resource.dialect}</dd></div>}
-                    {resource.access && <div><dt>Truy cập</dt><dd>{resource.access}</dd></div>}
-                </dl>
-            )}
-            {resource.steps?.length > 0 && (
-                <div className="resource-card__study">
-                    <strong>Gợi ý học cùng nguồn này</strong>
-                    <ol>{resource.steps.map((step, i) => <li key={i}>{step}</li>)}</ol>
-                </div>
-            )}
-            {resource.note && <p className="resource-card__note">{resource.note}</p>}
-            <div className="resource-card__actions">
-                {href ? (
-                    <a className="btn btn--green btn--sm" href={href} target="_blank" rel="noopener noreferrer" aria-label={`Mở học liệu: ${resource.title} (tab mới)`}>
-                        Mở học liệu <Icon name="arrow-right" size={16} />
-                    </a>
-                ) : <span className="muted small">Liên kết đang được cập nhật.</span>}
-                {onRead && <Button variant="ghost" size="sm" onClick={onRead}>Đọc bài liên quan</Button>}
-            </div>
-        </article>
+const scrollPlaces = new Map();
+
+function Library() {
+    const { data, error, loading, reload } = useAsync(() => learning.handbook(), []);
+    const toast = useToast();
+    const [params, setParams] = useSearchParams();
+    const [savedIds, setSavedIds] = useState(null);
+    const [busyId, setBusyId] = useState(null);
+    const asked = params.get('muc');
+    const section = asked === 'hoc-lieu' ? 'nguon' : SECTIONS.some((item) => item.key === asked) ? asked : null;
+    const query = params.get('q') ?? '';
+    const [value, setValue] = useState(query);
+    const typed = useRef({ last: query, waiting: new Set() });
+    const topic = params.get('chu-de') ?? ALL;
+    const more = params.get('them') ?? '';
+    const openId = params.get('bai');
+    const resourceId = params.get('tai-lieu');
+    useEffect(() => {
+        const current = typed.current;
+        if (query === current.last) {
+            current.waiting.clear();
+        } else if (!current.waiting.has(query)) {
+            current.last = query;
+            setValue(query);
+        }
+    }, [query]);
+    const search = (text) => {
+        setValue(text);
+        typed.current.last = text;
+        typed.current.waiting.add(text);
+        patchParams({ q: text }, { replace: true });
+    };
+    useEffect(() => {
+        learning
+            .savedArticles()
+            .then(setSavedIds)
+            .catch(() => setSavedIds((ids) => ids ?? []));
+    }, []);
+    const articles = useMemo(
+        () => [...(data?.articles ?? [])].filter((item) => !item.draft).sort((a, b) => featuredRank(a) - featuredRank(b)),
+        [data]
     );
-}
-
-function Block({ b, vocabulary, sentences }) {
-    if (b.references) return b.references.map((reference) => <SourceCitation key={reference.url} reference={reference} />);
-    if (b.p) return <p>{b.p}</p>;
-    if (b.h) return <h3>{b.h}</h3>;
-    if (b.list)
+    const resources = data?.resources ?? [];
+    const topics = useMemo(() => {
+        const set = new Set(articles.map(topicOf));
+        return [...TOPICS, ...[...set].filter((item) => !TOPICS.includes(item))];
+    }, [articles]);
+    const patchParams = (patch, options) => {
+        const next = Object.fromEntries([...params]);
+        for (const [key, val] of Object.entries(patch)) {
+            if (val == null || val === '' || val === ALL) {
+                delete next[key];
+            } else {
+                next[key] = val;
+            }
+        }
+        setParams(next, options);
+    };
+    const place = [section, query, topic, more].join('|');
+    const read = (id) => {
+        if (!openId) scrollPlaces.set(place, window.scrollY);
+        patchParams({ bai: id });
+    };
+    const close = () => patchParams({ bai: null });
+    const article = articles.find((item) => item.id === openId);
+    useLayoutEffect(() => {
+        if (data) {
+            if (article) {
+                window.scrollTo({ top: 0 });
+            } else if (scrollPlaces.has(place)) {
+                window.scrollTo({ top: scrollPlaces.get(place) });
+                scrollPlaces.delete(place);
+            }
+        }
+        // only when another article opens or the library finishes loading, not on every filter change
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [article?.id, !data]);
+    useEffect(() => {
+        if (data && resourceId)
+            requestAnimationFrame(() => document.getElementById(`tai-lieu-${resourceId}`)?.scrollIntoView({ block: 'center' }));
+    }, [data, resourceId]);
+    async function toggleSaved(target) {
+        const remove = savedIds?.includes(target.id);
+        setBusyId(target.id);
+        try {
+            setSavedIds(await (remove ? learning.unsaveArticle(target.id) : learning.saveArticle(target.id)));
+            toast(remove ? 'Đã bỏ lưu bài viết' : 'Đã lưu bài viết');
+        } catch (error) {
+            toast(error.message, { tone: 'error' });
+        } finally {
+            setBusyId(null);
+        }
+    }
+    const saveProps = (target) => ({ saved: !!savedIds?.includes(target.id), busy: busyId === target.id, onToggle: toggleSaved });
+    const needle = fold(query.trim());
+    if (article) {
         return (
-            <ul>
-                {b.list.map((x) => (
-                    <li key={x}>{x}</li>
-                ))}
-            </ul>
-        );
-    if (b.vocab) {
-        const words = b.vocab === '*' ? vocabulary : vocabulary.filter((v) => v.topic === b.vocab);
-        return (
-            <table className="vocab">
-                <thead>
-                    <tr>
-                        <th scope="col">Tiếng Mường</th>
-                        <th scope="col">Nghĩa</th>
-                        <th scope="col">Chủ đề</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {words.map((v) => (
-                        <tr key={v.id}>
-                            <td className="vocab__word" data-label="Tiếng Mường">
-                                <SpeakButton text={v.word} src={v.audioUrl} /> {v.word}
-                            </td>
-                            <td data-label="Nghĩa">{v.meaning}</td>
-                            <td data-label="Chủ đề">
-                                <span className="tag tag--muted">{v.topic}</span>
-                            </td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
+            <QuickReader
+                key={article.id}
+                article={article}
+                articles={articles}
+                data={data}
+                save={saveProps(article)}
+                back={close}
+                backLabel={
+                    section === 'da-luu'
+                        ? 'Bài đã lưu'
+                        : needle
+                          ? 'Kết quả tìm kiếm'
+                          : topic !== ALL
+                            ? topic.split('|').join(', ')
+                            : more
+                              ? 'Tất cả bài viết'
+                              : 'Cẩm nang'
+                }
+                onRead={read}
+            />
         );
     }
-    if (b.sentences)
-        return (
-            <ul className="sentence-list">
-                {sentences.map((s) => (
-                    <li key={s.id}>
-                        <SpeakButton text={s.text} src={s.audioUrl} />
-                        <span>
-                            <strong lang="mtq">{s.text}</strong>
-                            <small>{s.meaning}</small>
+    const matches = (text) => needle.split(/\s+/).every((item) => text.includes(item));
+    const found = articles.filter((item) => !needle || matches(fold(`${searchText(item)} ${topicOf(item)}`)));
+    const places = readingPlaces();
+    const home = !section && !needle && topic === ALL && !more;
+    const featured = home ? articles.find((item) => item.id === FEATURED_ID) : undefined;
+    const listed =
+        section === 'da-luu'
+            ? (savedIds ?? [])
+                  .map((id) => found.find((item) => item.id === id))
+                  .filter((item) => item && (topic === ALL || topic.split('|').includes(topicOf(item))))
+            : found.filter((item) => topic === ALL || topic.split('|').includes(topicOf(item)));
+    if (needle && section !== 'da-luu')
+        listed.sort((a, b) => Number(matches(fold(displayTitle(b)))) - Number(matches(fold(displayTitle(a)))));
+    const listedResources = resources.filter(
+        (item) => !needle || matches(fold([item.title, item.provider, item.description, item.type, item.dialect].join(' ')))
+    );
+    const busy = loading || (section === 'da-luu' && savedIds === null);
+    const show = (patch = {}) => {
+        patchParams({ muc: section, 'tai-lieu': null, q: null, them: null, 'chu-de': null, ...patch });
+        window.scrollTo({ top: 0 });
+    };
+    const clearButton = (
+        <Button variant="outline" onClick={() => search('')}>
+            Xóa từ khóa
+        </Button>
+    );
+    return (
+        <div data-component="Handbook/Library" className="v-library">
+            <header>
+                <h1>Cẩm nang</h1>
+                <p>Khám phá tiếng Mường, văn hóa và nguồn học liệu.</p>
+            </header>
+            <div className="v-libtop">
+                <div className="v-tabs" role="group" aria-label="Nội dung cẩm nang">
+                    {SECTIONS.map((item) => (
+                        <button key={item.label} type="button" aria-pressed={item.key === section} onClick={() => show({ muc: item.key })}>
+                            {item.icon && <Icon name={item.icon} size={16} />}
+                            {item.label}
+                        </button>
+                    ))}
+                </div>
+                <SearchField
+                    label={
+                        section === 'nguon'
+                            ? 'Tìm tài liệu…'
+                            : section
+                              ? 'Tìm trong bài đã lưu…'
+                              : topic !== ALL
+                                ? `Tìm trong ${topic.split('|').join(', ')}…`
+                                : 'Tìm bài viết, từ khóa…'
+                    }
+                    value={value}
+                    change={search}
+                />
+            </div>
+            {featured && (
+                <section className="scene" aria-labelledby="hb-banner">
+                    <div>
+                        <span className="label-caps">Bài viết nổi bật</span>
+                        <h2 id="hb-banner">{displayTitle(featured)}</h2>
+                        <span className="readTime173">
+                            <Icon name="clock" size={16} />
+                            {readingMinutes(featured)} phút đọc
                         </span>
-                    </li>
-                ))}
-            </ul>
-        );
-    return null;
+                        <Button iconRight="arrow-right" onClick={() => read(featured.id)}>
+                            {places[featured.id] > 0 ? 'Đọc tiếp' : 'Đọc bài'}
+                        </Button>
+                    </div>
+                    <img src="/assets/journey-landscape.webp" alt="" />
+                </section>
+            )}
+            {error ? (
+                <ErrorState onRetry={reload} />
+            ) : busy ? (
+                <Skeleton h={280} r={24} />
+            ) : section === 'nguon' ? (
+                <section className="hb" aria-labelledby="hb-list">
+                    <header className="hb-line">
+                        <h2 id="hb-list" role="status">
+                            {listedResources.length} tài liệu
+                        </h2>
+                    </header>
+                    {listedResources.length ? (
+                        <ul className="hb-list">
+                            {listedResources.map((item) => (
+                                <ResourceItem key={item.id} resource={item} open={item.id === resourceId} />
+                            ))}
+                        </ul>
+                    ) : (
+                        <EmptyState title="Không tìm thấy tài liệu" mood="search" action={needle ? clearButton : undefined}>
+                            Hãy thử loại tài liệu hoặc từ khóa khác.
+                        </EmptyState>
+                    )}
+                </section>
+            ) : home ? (
+                <section className="hb" aria-labelledby="hb-list">
+                    <header className="hb-line">
+                        <h2 id="hb-list">Chủ đề</h2>
+                    </header>
+                    <div className="hb-topics">
+                        {topics.map((name) => {
+                            const count = articles.filter((item) => topicOf(item) === name).length;
+                            return (
+                                count > 0 && (
+                                    <button
+                                        key={name}
+                                        type="button"
+                                        data-component="Card/Topic"
+                                        className="hb-topic"
+                                        onClick={() => show({ 'chu-de': name })}
+                                    >
+                                        <img src={TOPIC_ART[name] ?? topicCover(name).src} alt="" />
+                                        <span>
+                                            <strong>{name}</strong>
+                                            <small>{count} bài</small>
+                                        </span>
+                                        <Icon name="arrow-right" size={20} />
+                                    </button>
+                                )
+                            );
+                        })}
+                    </div>
+                </section>
+            ) : (
+                <section className="hb" aria-labelledby="hb-list">
+                    <header className="hb-line">
+                        <h2 id="hb-list">
+                            {needle
+                                ? 'Kết quả tìm kiếm'
+                                : section
+                                  ? 'Bài đã lưu'
+                                  : topic !== ALL
+                                    ? topic.split('|').join(', ')
+                                    : 'Tất cả bài viết'}
+                        </h2>
+                        <small role="status">{listed.length} bài</small>
+                    </header>
+                    {listed.length ? (
+                        <ul className="hb-list">
+                            {listed.map((item) => (
+                                <ArticleRow
+                                    key={item.id}
+                                    article={item}
+                                    place={places[item.id]}
+                                    topic={topic === ALL}
+                                    onOpen={read}
+                                    {...saveProps(item)}
+                                />
+                            ))}
+                        </ul>
+                    ) : needle || topic !== ALL ? (
+                        <EmptyState
+                            title="Không tìm thấy bài viết"
+                            mood="search"
+                            action={
+                                needle ? (
+                                    clearButton
+                                ) : (
+                                    <Button variant="outline" onClick={() => show()}>
+                                        Đặt lại
+                                    </Button>
+                                )
+                            }
+                        >
+                            Thử từ khóa hoặc chủ đề khác.
+                        </EmptyState>
+                    ) : (
+                        <EmptyState
+                            title="Bạn chưa lưu bài viết nào"
+                            mood="study"
+                            action={<Button onClick={() => show({ muc: null })}>Khám phá bài viết</Button>}
+                        >
+                            Bấm dấu trang cạnh một bài để giữ lại ở đây.
+                        </EmptyState>
+                    )}
+                </section>
+            )}
+        </div>
+    );
 }
 
 export default function Handbook() {
-    const { data, error, loading, reload } = useAsync(() => learning.handbook(), []);
-    const [params, setParams] = useSearchParams();
-    const [cat, setCat] = useState('Tất cả');
-    const [resourceType, setResourceType] = useState('Tất cả');
-    const [q, setQ] = useState('');
-    const openId = params.get('bai');
-    const showingResources = params.get('muc') === 'hoc-lieu';
-
-    const articles = data?.articles ?? [];
-    const resources = data?.resources ?? [];
-    const cats = useMemo(() => ['Tất cả', ...new Set(articles.map((a) => a.category))], [articles]);
-    const resourceTypes = useMemo(() => ['Tất cả', ...new Set(resources.map((r) => r.type))], [resources]);
-    const list = articles.filter(
-        (a) => (cat === 'Tất cả' || a.category === cat) && (!q || fold(a.title + ' ' + a.excerpt).includes(fold(q)))
-    );
-    const resourceList = resources.filter((r) =>
-        (resourceType === 'Tất cả' || r.type === resourceType) &&
-        (!q.trim() || fold([r.title, r.provider, r.description, r.type, r.dialect].join(' ')).includes(fold(q.trim())))
-    );
-    const open = articles.find((a) => a.id === openId);
-    const goBack = () => setParams(showingResources ? { muc: 'hoc-lieu' } : {});
-    const changeView = (isResources) => {
-        setQ('');
-        setParams(isResources ? { muc: 'hoc-lieu' } : {});
-    };
-
-    if (open) {
-        return (
-            <article className="article-page">
-                <button className="back-link" onClick={goBack}>
-                    <Icon name="arrow-left" size={16} /> {showingResources ? 'Học liệu công khai' : 'Cẩm nang'}
-                </button>
-                <header>
-                    <span className="eyebrow">{open.category}</span>
-                    <h1>{open.title}</h1>
-                    <p className="article-page__lead">{open.excerpt}</p>
-                    <span className="muted small">
-                        <Icon name="clock" size={14} /> {open.minutes} phút đọc
-                    </span>
-                </header>
-                <div className="prose">
-                    {open.draft ? (
-                        <div className="draft-note">
-                            <Icon name="clock" size={20} />
-                            <p>
-                                Nội dung bài viết này đang được đội ngũ chuyên môn biên soạn và xác minh. Chúng tôi chỉ đăng khi nội dung tiếng Mường đã được kiểm chứng.
-                            </p>
-                        </div>
-                    ) : (
-                        (open.body ?? []).map((b, i) => <Block key={i} b={b} vocabulary={data.vocabulary ?? []} sentences={data.sentences ?? []} />)
-                    )}
-                </div>
-                <footer className="article-page__foot">
-                    <Button variant="light" iconLeft="arrow-left" onClick={goBack}>
-                        {showingResources ? 'Trở lại học liệu' : 'Tất cả bài viết'}
-                    </Button>
-                    <Button to="/bai-hoc" variant="green" iconRight="arrow-right">
-                        Vào học
-                    </Button>
-                </footer>
-            </article>
-        );
-    }
-
     return (
-        <div>
-            <header className="page-head">
-                <div>
-                    <h1>Cẩm nang</h1>
-                    <p>Kiến thức tiếng Mường, phương pháp học và học liệu công khai để đọc, nghe, tra cứu thêm.</p>
-                </div>
-                <TextField className="field--search page-head__search" label={showingResources ? 'Tìm học liệu, tác giả, vùng tiếng' : 'Tìm bài viết'} icon="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} />
-            </header>
-
-            <div className="handbook-views" role="group" aria-label="Nội dung cẩm nang">
-                <button className="handbook-views__button" aria-pressed={!showingResources} onClick={() => changeView(false)}>
-                    <Icon name="guide" size={18} /> Bài viết
-                </button>
-                <button className="handbook-views__button" aria-pressed={showingResources} onClick={() => changeView(true)}>
-                    <Icon name="book" size={18} /> Học liệu công khai
-                </button>
-            </div>
-
-            {showingResources && (
-                <div className="resources-intro">
-                    <p>Học cùng video giao tiếp, bản ghi nghiên cứu và tài liệu tra cứu tiếng Mường. Mỗi nguồn có phạm vi ngữ liệu riêng; hãy đọc ghi chú vùng tiếng và đối chiếu cách viết khi học.</p>
-                    <span className="muted small">Liên kết mở trang nguồn trong tab mới.</span>
-                </div>
-            )}
-
-            <div className="chips handbook-filters" role="group" aria-label={showingResources ? 'Lọc theo loại học liệu' : 'Lọc theo chủ đề'}>
-                {(showingResources ? resourceTypes : cats).map((c) => (
-                    <button key={c} aria-pressed={(showingResources ? resourceType : cat) === c} className="chip" onClick={() => showingResources ? setResourceType(c) : setCat(c)}>
-                        {c}
-                    </button>
-                ))}
-            </div>
-
-            {error ? (
-                <ErrorState onRetry={reload} />
-            ) : loading ? (
-                <div className="articles">
-                    {[0, 1, 2].map((i) => (
-                        <Skeleton key={i} h={96} r={0} style={{ margin: '1px 0' }} />
-                    ))}
-                </div>
-            ) : showingResources ? (
-                <section aria-label="Học liệu công khai">
-                    <p className="resources-count muted small" role="status">{resourceList.length}/{resources.length} học liệu{q.trim() ? ` phù hợp với “${q.trim()}”` : ''}</p>
-                    {resourceList.length === 0 ? (
-                        <EmptyState title="Chưa tìm thấy học liệu">Hãy thử loại học liệu hoặc từ khoá khác.</EmptyState>
-                    ) : (
-                        <div className="resources-grid">
-                            {resourceList.map((resource) => (
-                                <PublicResourceCard key={resource.id} resource={resource} onRead={articles.some((a) => a.id === resource.relatedArticleId) ? () => setParams({ muc: 'hoc-lieu', bai: resource.relatedArticleId }) : undefined} />
-                            ))}
-                        </div>
-                    )}
-                </section>
-            ) : list.length === 0 ? (
-                <EmptyState title="Chưa có bài viết">Không có bài viết phù hợp. Hãy thử chủ đề hoặc từ khoá khác.</EmptyState>
-            ) : (
-                <ul className="articles">
-                    {list.map((a, i) => (
-                        <li key={a.id}>
-                            <button className="article" onClick={() => setParams({ bai: a.id })}>
-                                <span className="article__idx">{String(i + 1).padStart(2, '0')}</span>
-                                <span className="article__main">
-                                    <span className="article__cat">
-                                        {a.category}
-                                        {a.draft && <span className="tag tag--muted tag--xs">Đang biên soạn</span>}
-                                    </span>
-                                    <strong>{a.title}</strong>
-                                    <span className="article__excerpt">{a.excerpt}</span>
-                                </span>
-                                <span className="article__time">{a.minutes} phút đọc</span>
-                                <Icon name="arrow-right" size={18} className="article__go" />
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            )}
+        <div className="handbook172">
+            <Library />
         </div>
     );
 }
