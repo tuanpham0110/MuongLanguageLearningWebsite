@@ -2,6 +2,12 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { transformSync } from 'esbuild';
 
+// Child components a test does not care about render as an element named after their file.
+function childComponent(name) {
+    const file = name.split('/').pop().replace('.jsx', '');
+    return new Proxy({ __esModule: true, default: file }, { get: (target, key) => target[key] ?? key });
+}
+
 // Runs the real component/hook with deterministic React and browser test doubles.
 // No DOM, server, microphone or network is used by this harness.
 export function hookHarness(file, mocks = {}, globals = {}) {
@@ -34,6 +40,7 @@ export function hookHarness(file, mocks = {}, globals = {}) {
             return slots[i].value;
         },
     };
+    react.useLayoutEffect = react.useEffect;
     react.useCallback = (fn, deps) => react.useMemo(() => fn, deps);
     const element = (type, props, key) => ({ type, props: props ?? {}, key });
     const mod = { exports: {} };
@@ -46,6 +53,8 @@ export function hookHarness(file, mocks = {}, globals = {}) {
             if (name === 'react') return react;
             if (name === 'react/jsx-runtime') return { jsx: element, jsxs: element, Fragment: 'Fragment' };
             if (name in mocks) return mocks[name];
+            if (name.endsWith('.jsx')) return childComponent(name);
+            if (name.endsWith('.css')) return {};
             throw new Error(`Missing test dependency: ${name}`);
         },
         ...globals,
