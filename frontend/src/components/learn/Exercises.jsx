@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Icon from '../Icon.jsx';
 import AudioPlayer, { VoiceNote } from './AudioPlayer.jsx';
 
-const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
 const same = (a, b) => String(a).normalize('NFC').trim().toLowerCase() === String(b).normalize('NFC').trim().toLowerCase();
 
 /* ───────────── Bắc âm cầu: listen & choose ───────────── */
@@ -15,28 +16,32 @@ export function ListenExercise({ item, response, setResponse, result, playerRef,
                 <VoiceNote src={item.audioUrl} />
             </div>
             <div className="choices" role="radiogroup" aria-label="Các lựa chọn">
-                {item.options.map((o, i) => {
-                    const picked = same(response, o);
+                {item.options.map((option, i) => {
+                    const picked = same(response, option);
                     let state = picked ? 'is-picked' : '';
                     if (answered) {
-                        if (same(o, result.answer)) state = 'is-correct';
-                        else if (picked) state = 'is-wrong';
-                        else state = 'is-dim';
+                        if (!result.hideSolution && same(option, result.answer)) {
+                            state = 'is-correct';
+                        } else if (picked) {
+                            state = 'is-wrong';
+                        } else {
+                            state = 'is-dim';
+                        }
                     }
                     return (
                         <button
-                            key={o}
+                            key={option}
                             type="button"
                             role="radio"
                             aria-checked={picked}
                             className={`choice ${state}`}
                             disabled={answered}
-                            onClick={() => setResponse(o)}
+                            onClick={() => setResponse(option)}
                         >
                             <span className="choice__key">{LETTERS[i]}</span>
-                            <span className="choice__text">{o}</span>
-                            {state === 'is-correct' && <Icon name="check" size={18} strokeWidth={2.5} className="choice__mark" />}
-                            {state === 'is-wrong' && <Icon name="x" size={18} strokeWidth={2.5} className="choice__mark" />}
+                            <span className="choice__text">{option}</span>
+                            {state === 'is-correct' && <Icon name="check" size={20} strokeWidth={2.5} className="choice__mark" />}
+                            {state === 'is-wrong' && <Icon name="x" size={20} strokeWidth={2.5} className="choice__mark" />}
                         </button>
                     );
                 })}
@@ -46,14 +51,15 @@ export function ListenExercise({ item, response, setResponse, result, playerRef,
 }
 
 /* ───────────── Lắp khung câu: fill the blank ───────────── */
-function FillExercise({ item, response, setResponse, result, playerRef }) {
+export function FillExercise({ item, response, setResponse, result, playerRef }) {
     const answered = !!result;
     const slotState = answered ? (result.correct ? 'is-correct' : 'is-wrong') : response ? 'is-filled' : '';
     return (
         <div className="ex ex--fill">
             <div className="frame">
-                {/* the full sentence contains the missing word, so it is only played after answering */}
-                {item.audioText && answered && <AudioPlayer ref={playerRef} src={item.audioUrl} text={item.audioText} size="sm" label="Nghe cả câu" />}
+                {item.audioText && answered && !result.hideSolution && (
+                    <AudioPlayer ref={playerRef} src={item.audioUrl} text={item.audioText} size="sm" label="Nghe cả câu" />
+                )}
                 <p className="frame__sentence">
                     {item.before && <span>{item.before}</span>}
                     <button
@@ -69,24 +75,25 @@ function FillExercise({ item, response, setResponse, result, playerRef }) {
                 </p>
             </div>
             <div className="tokens tokens--pick" role="radiogroup" aria-label="Các từ để chọn">
-                {item.options.map((o, i) => {
-                    const picked = same(response, o);
+                {item.options.map((option, i) => {
+                    const picked = same(response, option);
                     let state = picked ? 'is-picked' : '';
-                    if (answered) state = same(o, result.answer) ? 'is-correct' : picked ? 'is-wrong' : 'is-dim';
+                    if (answered)
+                        state = !result.hideSolution && same(option, result.answer) ? 'is-correct' : picked ? 'is-wrong' : 'is-dim';
                     return (
                         <button
-                            key={o}
+                            key={option}
                             type="button"
                             role="radio"
                             aria-checked={picked}
                             className={`token ${state}`}
                             disabled={answered}
-                            onClick={() => setResponse(picked ? null : o)}
+                            onClick={() => setResponse(picked ? null : option)}
                         >
                             <span className="token__key" aria-hidden="true">
                                 {i + 1}
                             </span>
-                            {o}
+                            {option}
                         </button>
                     );
                 })}
@@ -100,7 +107,7 @@ function FillExercise({ item, response, setResponse, result, playerRef }) {
  * Click/Enter adds a token; click a placed token to remove it; drag to reorder
  * on pointer devices; Backspace removes the last; Ctrl+Z undoes.
  */
-function OrderExercise({ item, response, setResponse, result, playerRef }) {
+export function OrderExercise({ item, response, setResponse, result, playerRef }) {
     const placed = Array.isArray(response) ? response : [];
     const answered = !!result;
     const history = useRef([]);
@@ -153,7 +160,9 @@ function OrderExercise({ item, response, setResponse, result, playerRef }) {
     return (
         <div className="ex ex--order">
             <div className="frame">
-                {item.audioText && answered && <AudioPlayer ref={playerRef} src={item.audioUrl} text={item.audioText} size="sm" label="Nghe câu đúng" />}
+                {item.audioText && answered && (
+                    <AudioPlayer ref={playerRef} src={item.audioUrl} text={item.audioText} size="sm" label="Nghe câu đúng" />
+                )}
                 <ol className={`order-line ${answered ? (result.correct ? 'is-correct' : 'is-wrong') : ''}`} aria-label="Câu bạn đang ghép">
                     {placed.length === 0 && <li className="order-line__ph">Chọn từ bên dưới để ghép câu</li>}
                     {placed.map((idx, pos) => (
@@ -172,7 +181,7 @@ function OrderExercise({ item, response, setResponse, result, playerRef }) {
                                 className="token token--placed"
                                 onClick={() => removeAt(pos)}
                                 disabled={answered}
-                                aria-label={`${item.tokens[idx]} – bấm để bỏ`}
+                                aria-label={`${item.tokens[idx]} - bấm để bỏ`}
                             >
                                 {item.tokens[idx]}
                             </button>
