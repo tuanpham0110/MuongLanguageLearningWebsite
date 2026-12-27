@@ -1,0 +1,311 @@
+/* Page titles. Keep color and spacing in the original screen rules. */
+body
+    :is(
+        .page-head,
+        .auth-head,
+        .article-page > header,
+        .welcome__copy,
+        .v-title,
+        .v-library > header,
+        .guide > header,
+        .intro__head,
+        .result__copy,
+        .result--compact,
+        .p12-end,
+        .p12 > .p12-line,
+        .p12-run > .p12-line,
+        .hist14 > .p12-line,
+        .exam-head,
+        .lesson-hero,
+        .journey__head,
+        .stage-board__head,
+        .stage-locked
+    )
+    h1 {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-bold);
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+@media (max-width: 640px) {
+    body
+        :is(
+            .page-head,
+            .auth-head,
+            .article-page > header,
+            .welcome__copy,
+            .v-title,
+            .v-library > header,
+            .guide > header,
+            .intro__head,
+            .result__copy,
+            .result--compact,
+            .p12-end,
+            .p12 > .p12-line,
+            .p12-run > .p12-line,
+            .hist14 > .p12-line,
+            .exam-head,
+            .lesson-hero,
+            .journey__head,
+            .stage-board__head,
+            .stage-locked
+        )
+        h1 {
+        font-size: var(--text-xl);
+    }
+}
+.app__content .v-title h1 + p {
+    font-weight: var(--weight-regular);
+}
+.account :is(.acct-progress, .achv) h2,
+.locked-card h1 {
+    font-weight: var(--weight-bold);
+}
+.p12-run .exam-q > h2 {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+}
+@media (max-width: 640px) {
+    .p12-run .exam-q > h2 {
+        font-size: var(--type-title);
+        line-height: 26px;
+    }
+}
+.p12-map > h3,
+.kit__part > h3 {
+    font-size: var(--text-md);
+}
+
+/* Shared action sizes. Keep compact gutters for narrow rows. */
+body :is(.icon-btn, .site-header__toggle, .topbar__toggle, .field__action, .convo__send, .hb-save:not(.hb-save--named), .toast__close) {
+    padding: 0;
+    border-radius: var(--r-sm);
+}
+body :is(.chat__icon, .chat__send, .player__btn, .chat-fab) {
+    padding: 0;
+}
+body .hb-save:not(.hb-save--named) {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+}
+body .hb-save:not(.hb-save--named).is-saved {
+    background: var(--leaf-100);
+    color: var(--forest-900);
+}
+body :is(.player__rate, .feedback-sound) {
+    min-height: 32px;
+    height: auto;
+    padding: 3px 12px;
+    border-radius: var(--r-sm);
+    font: 600 14px/1.35 var(--font-body);
+}
+body :is(.support__topics button, .tool-btn, .save-btn, .chip, .exam-q__flag, .exam-map__marked) {
+    min-height: 40px;
+    height: auto;
+    border-radius: var(--r-sm);
+    padding: var(--button-pad-md);
+    gap: var(--button-gap-md);
+}
+body .support__topics button {
+    color: var(--forest-950);
+    border-color: var(--control-line);
+    font-weight: var(--weight-medium);
+}
+body .support__chat .convo__send:disabled {
+    background: var(--disabled-bg);
+    color: var(--on-disabled);
+}
+body .account .acct-actions .btn {
+    --btn-bg: var(--button-secondary-rest);
+    --btn-bg-hover: var(--button-secondary-over);
+}
+body .auth12 .demo17:enabled {
+    --btn-bg-hover: var(--leaf-100);
+    --btn-bg-active: var(--leaf-200);
+}
+body .auth12 .demo17:disabled {
+    background: var(--disabled-bg);
+    border-color: transparent;
+    color: var(--on-disabled);
+}
+body :is(.more-link, .auth12 .auth-back, .today__edit) {
+    color: var(--ml-green);
+    gap: 6px;
+}
+body .more-link {
+    min-height: 32px;
+    align-items: center;
+}
+body :is(.more-link, .auth12 .auth-back, .today__edit, .link):not(:disabled, [aria-disabled='true']):hover {
+    color: var(--ml-orange) !important;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    gap: 6px;
+}
+body
+    :is(
+        .icon-btn,
+        .field__action,
+        .site-header__toggle,
+        .topbar__toggle,
+        .toast__close,
+        .hb-save,
+        .player__rate,
+        .tool-btn,
+        .save-btn,
+        .support__topics button,
+        .chip,
+        .feedback-sound
+    ) {
+    transition:
+        background-color 0.14s ease,
+        border-color 0.14s ease,
+        color 0.14s ease;
+}
+@media (hover: hover) {
+    body
+        :is(
+            .icon-btn,
+            .field__action,
+            .site-header__toggle,
+            .topbar__toggle,
+            .toast__close,
+            .hb-save,
+            .player__rate,
+            .tool-btn,
+            .save-btn,
+            .support__topics button,
+            .feedback-sound
+        ):enabled:not(.is-saved, .is-fav, [aria-disabled='true']):hover {
+        background-color: var(--action-outline-bg-hover);
+        color: var(--forest-900);
+    }
+    body :is(.icon-btn, .hb-save, .save-btn).is-saved:enabled:hover {
+        background-color: var(--leaf-200);
+        color: var(--forest-900);
+    }
+    body .chip:enabled:not(.is-on, [aria-selected='true'], [aria-checked='true']):hover {
+        background-color: var(--leaf-50);
+    }
+    body .chip:enabled:is(.is-on, [aria-selected='true']):hover {
+        background-color: var(--forest-800);
+        color: var(--surface);
+    }
+}
+body
+    :is(
+        .icon-btn,
+        .field__action,
+        .site-header__toggle,
+        .topbar__toggle,
+        .toast__close,
+        .hb-save,
+        .player__rate,
+        .tool-btn,
+        .save-btn,
+        .support__topics button,
+        .feedback-sound
+    ):enabled:not(.is-saved, .is-fav, [aria-disabled='true']):active {
+    background-color: var(--action-outline-bg-active);
+    color: var(--forest-950);
+}
+@media (min-width: 721px) {
+    .handbook172 :is(.guide__actions, .hb-read__foot) .btn,
+    .catalog176 .panel176 .actions176 .btn {
+        min-height: var(--size-md);
+        height: auto;
+        padding: var(--button-pad-md);
+    }
+    .review181 .finish18 .result__actions .btn,
+    .review181 .stage__foot .stage__secondary .btn--outline {
+        padding: var(--button-pad-lg);
+    }
+}
+@media (max-width: 720px), (pointer: coarse) {
+    body :is(.hb-save:not(.hb-save--named), .field__action, .site-header__toggle, .topbar__toggle, .topbar .icon-btn) {
+        width: 44px;
+        height: 44px;
+        min-height: 44px;
+    }
+    body
+        :is(
+            .chip,
+            .save-btn,
+            .tool-btn,
+            .support__topics button,
+            .exam-q__flag,
+            .exam-map__marked,
+            .player__rate,
+            .feedback-sound,
+            .btn.btn--sm
+        ) {
+        min-height: 44px;
+    }
+    body :is(.tool-btn, .save-btn, .exam-q__flag, .exam-map__marked, .player__rate, .feedback-sound) {
+        padding-inline: var(--s-2);
+    }
+}
+body .handbook172 .hb-save.hb-save--named {
+    min-height: var(--size-md);
+    height: auto;
+    padding: var(--button-pad-md);
+    gap: var(--button-gap-md);
+    border-color: var(--control-line);
+    color: var(--forest-950);
+}
+body .handbook172 .hb-save.hb-save--named.is-saved {
+    background: var(--leaf-100);
+    color: var(--forest-900);
+}
+body :is(.chat__suggest button, .chat__retry, .convo__jump, .gsearch__ask) {
+    min-height: var(--size-sm);
+    height: auto;
+    padding: var(--button-pad-sm);
+    border-radius: var(--r-sm);
+}
+body .chat__send {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--r-sm);
+}
+body .chat__send:disabled {
+    background: var(--disabled-bg);
+    color: var(--on-disabled);
+}
+body .chat__send:enabled:hover {
+    background: var(--primary-hover);
+}
+body .chat__send:enabled:active {
+    background: var(--primary-active);
+}
+body .chat__send.is-stop:enabled:hover {
+    background: var(--button-danger-bg-hover);
+}
+body .chat__send.is-stop:enabled:active {
+    background: var(--button-danger-bg-active);
+}
+body .convo__jump:enabled:hover,
+body .chat__context:enabled:hover {
+    background: var(--leaf-100);
+}
+body .exam-map-toggle {
+    border-radius: var(--r-sm);
+    min-height: var(--size-lg);
+    padding: var(--button-pad-md);
+}
+body .exam-map-toggle:enabled:hover {
+    background: var(--leaf-50);
+}
+@media (max-width: 720px), (pointer: coarse) {
+    body :is(.chat__suggest button, .chat__retry, .convo__jump, .gsearch__ask) {
+        min-height: 44px;
+    }
+    body .handbook172 .hb-save.hb-save--named {
+        padding-inline: var(--s-2);
+    }
+}
