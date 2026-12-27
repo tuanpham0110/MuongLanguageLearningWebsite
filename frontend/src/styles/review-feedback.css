@@ -1,0 +1,102 @@
+.review181 .ask19 {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    flex-wrap: wrap;
+}
+.review181 .saveLine19 {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: var(--s-3);
+}
+.review181 .feedback__row .save-btn {
+    flex-shrink: 0;
+}
+.review181 .stage__foot .stage__secondary:empty {
+    display: block;
+}
+.review181 .stage__foot .stage__primary {
+    margin-left: auto;
+}
+@media (max-width: 690px) {
+    .review181 .feedback__row {
+        flex-wrap: wrap;
+    }
+    .review181 .feedback__text {
+        min-width: calc(100% - 65px);
+    }
+    .review181 .feedback__row :is(.save-btn, .ask19, .feedback-ask1611) {
+        margin-left: auto;
+    }
+    .review181 .ask19 {
+        gap: 6px;
+        justify-content: flex-end;
+    }
+}
+.catalog176 .exam18 .p12-cover {
+    overflow: hidden;
+    aspect-ratio: 1.5;
+}
+.catalog176 .exam18 .p12-cover img {
+    position: absolute;
+    max-width: none;
+    object-fit: cover;
+}
+.catalog176 .exam18 .btn:not(:disabled),
+.catalog176 .more18 .btn:not(:disabled),
+.review181 .stage__foot .btn:not(:disabled),
+.review181 .feedback :is(.btn, .save-btn):not(:disabled) {
+    transition:
+        background-color 0.14s ease,
+        border-color 0.14s ease,
+        color 0.14s ease;
+}
+:is(.review181 .stage__foot, .review181 .finish18, .review181 .feedback, .review181 .saveLine19)
+    :is(.btn--outline, .save-btn):not(:disabled):hover {
+    background-color: var(--action-outline-bg-hover);
+}
+:is(.review181 .stage__foot, .review181 .finish18, .review181 .feedback, .review181 .saveLine19)
+    :is(.btn--outline, .save-btn):not(:disabled):active {
+    background-color: var(--action-outline-bg-active);
+}
+.review181 .feedback .save-btn.is-saved:enabled:active,
+.review181 .saveLine19 .save-btn.is-saved:enabled:active {
+    background: var(--forest-800) !important;
+    color: var(--surface) !important;
+}
+.review181 .saveLine19 .save-btn .undo15 {
+    display: none;
+}
+.review181 .saveLine19 .save-btn {
+    cursor: pointer;
+}
+.catalog176 .more18 .btn:enabled:is(:hover, :active) {
+    color: var(--surface);
+}
+@media (max-width: 690px) {
+    .review181 .feedback .feedback__row:first-child {
+        display: grid;
+        grid-template-columns: auto 1fr auto;
+        gap: var(--s-2);
+        align-items: center;
+    }
+    .review181 .feedback .feedback__row:first-child .feedback__text {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+    .review181 .feedback .feedback__row:first-child .save-btn {
+        min-width: 0;
+        padding-inline: var(--s-2);
+        font-size: var(--type-note);
+        gap: 5px;
+    }
+    .review181 .feedback .feedback__explain {
+        padding-bottom: 4px;
+    }
+    .review181 .stage .feedback {
+        scroll-margin-bottom: 84px;
+    }
+    .review181 .stage {
+        padding-bottom: 24px;
+    }
+}

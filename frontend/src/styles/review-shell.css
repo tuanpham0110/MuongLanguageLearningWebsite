@@ -1,0 +1,38 @@
+body:has(> .review181) #root {
+    display: none;
+}
+.review181 .prompt181 {
+    text-align: center;
+    font-size: var(--type-heading);
+    font-weight: var(--weight-medium);
+    line-height: 1.35;
+    margin: 0 0 16px;
+    overflow-wrap: anywhere;
+}
+.review181 .write181 {
+    width: 100%;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font: inherit;
+    color: inherit;
+    background: var(--surface);
+}
+.review181 .write181:focus {
+    outline: 2px solid var(--primary);
+}
+@media (max-width: 550px) {
+    .review181 .stage__foot {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--s-2);
+    }
+    .review181 .stage__foot .btn {
+        min-width: 0;
+        padding-inline: 10px;
+        font-size: var(--type-label);
+    }
+    .review181 .stage__primary {
+        flex: 1;
+    }
+}
