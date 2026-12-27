@@ -1,21 +1,22 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Icon from '../Icon.jsx';
 import SourceCitation from '../SourceCitation.jsx';
-import { Button } from '../ui.jsx';
 import { BuildExercise, ListenExercise, fromSubmission, toSubmission } from './Exercises.jsx';
-import ShadowExercise from './ShadowExercise.jsx';
 import FeedbackSoundToggle from './FeedbackSoundToggle.jsx';
+import SaveButton from './SaveButton.jsx';
+import ShadowExercise from './ShadowExercise.jsx';
+import { Alert, Button, SkillBadge } from '../ui.jsx';
 import useFeedbackSound from '../../hooks/useFeedbackSound.js';
 
 const HEAD = {
-    listen: { icon: 'headphones', title: 'Nghe âm thanh và chọn đáp án đúng!' },
+    listen: { icon: 'headphones', title: 'Nghe và chọn đáp án đúng' },
     build: { icon: 'puzzle', title: 'Lắp khung câu' },
     shadow: { icon: 'mic', title: 'Nghe và nhại lại câu vừa nghe' },
 };
 
-function Feedback({ result, showExplain, saveState, onSave, mode }) {
+export function Feedback({ hideFeedbackMascot = false, result, saveState, onSave, mode, ask, hint }) {
     const ok = result.correct;
-    const detail = result.explain || result.translation;
+    const note = hint || result.explain || result.translation;
     return (
         <div className={`feedback ${ok ? 'feedback--ok' : 'feedback--bad'}`} role="status" aria-live="polite">
             <div className="feedback__row">
@@ -23,32 +24,29 @@ function Feedback({ result, showExplain, saveState, onSave, mode }) {
                     <Icon name={ok ? 'check' : 'x'} size={20} strokeWidth={2.75} />
                 </span>
                 <div className="feedback__text">
-                    <strong>{ok ? (mode === 'retry' ? 'Đúng rồi!' : 'Chính xác!') : 'Chưa chính xác!'}</strong>
-                    {result.answer != null && (
+                    <strong>{ok ? (mode === 'retry' ? 'Đúng rồi!' : 'Chính xác!') : 'Chưa đúng'}</strong>
+                    {!hint && result.answer != null && (
                         <span>
-                            Đáp án đúng là: <b>{Array.isArray(result.answer) ? result.answer.join(' ') : result.answer}</b>
+                            Đáp án: <b>{Array.isArray(result.answer) ? result.answer.join(' ') : result.answer}</b>
                         </span>
                     )}
                 </div>
-                {onSave && (
-                    <button type="button" className={`save-btn ${saveState === 'saved' ? 'is-saved' : ''}`} onClick={onSave} disabled={saveState !== 'idle'}>
-                        <Icon name={saveState === 'saved' ? 'bookmark-filled' : 'bookmark'} size={16} />
-                        {saveState === 'saved' ? 'Đã lưu' : saveState === 'saving' ? 'Đang lưu…' : 'Lưu vào sổ tay'}
-                    </button>
-                )}
+                {onSave && <SaveButton state={saveState} click={onSave} />}
             </div>
-            {showExplain && detail && (
+            {note && (
                 <div className="feedback__row feedback__explain">
                     <span className="feedback__icon feedback__icon--soft">
-                        <Icon name="book" size={18} />
+                        <Icon name="book" size={20} />
                     </span>
                     <div className="feedback__text">
-                        <strong>{result.explain ? 'Giải thích' : 'Dịch nghĩa'}</strong>
-                        <span>{detail}</span>
+                        <strong>{hint ? 'Gợi ý' : result.explain ? 'Giải thích' : 'Dịch nghĩa'}</strong>
+                        <span>{note}</span>
                     </div>
+                    {ask}
                 </div>
             )}
-            <img className="feedback__mascot" src={ok ? '/assets/mascot-cheer.webp' : '/assets/mascot-point.webp'} alt="" />
+            {!note && ask}
+            {!hideFeedbackMascot && !ok && <img className="feedback__mascot" src="/assets/mascot-point.webp" alt="" />}
         </div>
     );
 }
@@ -58,12 +56,14 @@ function Feedback({ result, showExplain, saveState, onSave, mode }) {
  * Used by both the lesson player and review sessions.
  */
 export default function ExerciseStage({
+    hideFeedbackMascot = false,
     item,
     initial,
     onAnswer,
     onRate,
     onNext,
-    nextLabel = 'Tiếp tục',
+    nextLabel = 'Câu tiếp',
+    onPrev,
     onSave,
     saved = false,
     allowRetry = true,
@@ -71,12 +71,12 @@ export default function ExerciseStage({
     autoPlay = true,
     headline,
     onAsk,
+    againText = 'Đã thêm vào danh sách ôn tập',
 }) {
     const [response, setResponse] = useState(() => fromSubmission(item, initial?.response ?? null));
     const [result, setResult] = useState(initial?.result ?? null);
     const [rating, setRating] = useState(initial?.rating ?? null);
-    const [mode, setMode] = useState('first'); // first | retry
-    const [showExplain, setShowExplain] = useState(false);
+    const [mode, setMode] = useState('first');
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [saveState, setSaveState] = useState(saved ? 'saved' : 'idle');
@@ -84,24 +84,25 @@ export default function ExerciseStage({
     const isShadow = item.part === 'shadow';
     const sound = useFeedbackSound();
 
+    // keyboard: 1–4 / A–D choose, Enter check/continue, R replay
     useEffect(() => {
-        setSaveState(saved ? 'saved' : 'idle');
+        setSaveState((prev) => (saved ? 'saved' : prev === 'removed' ? 'removed' : 'idle'));
     }, [saved, item.id]);
 
     async function check() {
-        if (busy || response == null || result) return;
-        void sound.prepare();
-        setBusy(true);
-        setError('');
-        try {
-            const r = await onAnswer(toSubmission(item, response));
-            setResult(r);
-            sound.play(r.correct);
-            if (!r.correct) setShowExplain(false);
-        } catch (e) {
-            setError(e.message || 'Không gửi được câu trả lời. Vui lòng thử lại.');
-        } finally {
-            setBusy(false);
+        if (!busy && response != null && !result) {
+            sound.prepare();
+            setBusy(true);
+            setError('');
+            try {
+                const r = await onAnswer(toSubmission(item, response));
+                setResult(r);
+                sound.play(r.correct);
+            } catch (e) {
+                setError(e.message || 'Không gửi được câu trả lời. Vui lòng thử lại.');
+            } finally {
+                setBusy(false);
+            }
         }
     }
 
@@ -120,27 +121,43 @@ export default function ExerciseStage({
     }
 
     async function save() {
-        if (!onSave || saveState !== 'idle') return;
-        setSaveState('saving');
+        if (!onSave || !['saved', 'idle', 'removed'].includes(saveState)) return;
+        const removing = saveState === 'saved';
+        setError('');
+        setSaveState(removing ? 'removing' : 'saving');
         try {
-            await onSave(item.save);
-            setSaveState('saved');
+            await onSave(item.save, removing);
+            setSaveState(removing ? 'removed' : 'saved');
         } catch {
-            setSaveState('idle');
-            setError('Không lưu được vào sổ tay. Vui lòng thử lại.');
+            setSaveState(saveState);
+            setError(removing ? 'Chưa bỏ lưu được. Vui lòng thử lại.' : 'Chưa lưu được vào Sổ tay. Vui lòng thử lại.');
         }
     }
 
     function retry() {
         setResult(null);
         setResponse(null);
-        setShowExplain(false);
         setMode('retry');
     }
-
-    const canContinue = isShadow ? !!rating : !!result;
-
-    // keyboard: 1–4 / A–D choose, Enter check/continue, R replay
+    const answered = isShadow ? !!rating : !!result;
+    const stageRef = useRef(null);
+    useEffect(() => {
+        if (!answered) return;
+        const element = requestAnimationFrame(() => {
+            const card = stageRef.current;
+            const feedback = card?.querySelector('.feedback');
+            const foot = card?.querySelector('.stage__foot');
+            if (!feedback || !foot) return;
+            const bottom = feedback.getBoundingClientRect().bottom;
+            const edge = foot.getBoundingClientRect().top;
+            if (bottom > edge - 6)
+                window.scrollBy({
+                    top: bottom - edge + 12,
+                    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+                });
+        });
+        return () => cancelAnimationFrame(element);
+    }, [answered, item.id]);
     useEffect(() => {
         const onKey = (e) => {
             if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -153,8 +170,9 @@ export default function ExerciseStage({
             if (e.key === 'Enter') {
                 if (e.target.tagName === 'BUTTON' && !e.target.classList.contains('stage__primary')) return;
                 e.preventDefault();
-                if (canContinue) onNext();
-                else if (!isShadow) check();
+                if (answered) {
+                    onNext();
+                } else if (!isShadow) check();
                 return;
             }
             if (result || isShadow || item.kind === 'order') return;
@@ -166,101 +184,144 @@ export default function ExerciseStage({
     });
 
     const head = HEAD[item.part];
-    const detail = result && (result.explain || result.translation);
-
+    const blindRetry =
+        allowRetry && result && !result.correct && (item.part === 'listen' || (item.part === 'build' && item.kind !== 'order'));
+    const visibleResult = blindRetry ? { correct: false, hideSolution: true } : result;
+    const ask =
+        onAsk && (result || rating) ? (
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="feedback-ask1611"
+                iconLeft="sparkle"
+                onClick={() => onAsk({ correct: isShadow ? rating !== 'again' : result.correct })}
+            >
+                Hỏi Ếch Mường
+            </Button>
+        ) : null;
     return (
-        <div className="stage">
+        <div data-component="Exercise/Stage" className="stage" ref={stageRef}>
             <header className="stage__head">
-                <span className="stage__icon">
-                    <Icon name={head.icon} size={26} />
-                </span>
+                <SkillBadge skill={{ listen: 'listen', build: 'grammar', shadow: 'speak' }[item.part]} size={24} className="stage__icon" />
                 <div>
-                    <h2>{headline || (item.part === 'build' ? item.prompt : head.title)}</h2>
-                    <p>{item.part === 'build' ? 'Chọn từ phù hợp, kiểm tra rồi xem dịch nghĩa.' : item.prompt || 'Nghe câu mẫu, ghi âm và so sánh.'}</p>
+                    <h2>{headline || (isShadow ? head.title : item.prompt || head.title)}</h2>
+                    <p>
+                        {item.part === 'build'
+                            ? item.kind === 'order'
+                                ? 'Bấm các từ theo đúng thứ tự.'
+                                : 'Chọn từ còn thiếu.'
+                            : isShadow
+                              ? item.prompt || 'Nghe câu mẫu, ghi âm và so sánh.'
+                              : 'Bấm nút phát để nghe lại.'}
+                    </p>
                 </div>
                 {!isShadow && <FeedbackSoundToggle />}
             </header>
-
-            <div className="stage__card">
+            <div data-component="Exercise/Question" className="stage__card">
                 {item.imageUrl && <img className="stage__image" src={item.imageUrl} alt="Hình minh hoạ cho câu hỏi" loading="lazy" />}
                 {item.part === 'listen' && (
-                    <ListenExercise item={item} response={response} setResponse={setResponse} result={result} playerRef={playerRef} autoPlay={autoPlay && !result} />
+                    <ListenExercise
+                        item={item}
+                        response={response}
+                        setResponse={setResponse}
+                        result={visibleResult}
+                        playerRef={playerRef}
+                        autoPlay={autoPlay && !result}
+                    />
                 )}
                 {item.part === 'build' && (
-                    <BuildExercise item={item} response={response} setResponse={setResponse} result={result} playerRef={playerRef} />
+                    <BuildExercise item={item} response={response} setResponse={setResponse} result={visibleResult} playerRef={playerRef} />
                 )}
-                {isShadow && <ShadowExercise item={item} rating={rating} onRate={rate} playerRef={playerRef} busy={busy} autoPlay={autoPlay && !rating} />}
+                {isShadow && (
+                    <ShadowExercise
+                        item={item}
+                        rating={rating}
+                        onRate={rate}
+                        playerRef={playerRef}
+                        busy={busy}
+                        autoPlay={autoPlay && !rating}
+                    />
+                )}
             </div>
-
-            {result && <Feedback result={result} mode={mode} showExplain={showExplain} saveState={saveState} onSave={item.save && onSave ? save : null} />}
-            {(result || rating) && <SourceCitation reference={item.reference} />}
+            {result && (
+                <Feedback
+                    hideFeedbackMascot={hideFeedbackMascot}
+                    result={visibleResult}
+                    ask={ask}
+                    hint={
+                        blindRetry
+                            ? item.part === 'listen'
+                                ? 'Nghe lại rồi thử chọn đáp án khác.'
+                                : 'Đọc lại câu rồi thử chọn từ khác.'
+                            : null
+                    }
+                    mode={mode}
+                    saveState={saveState}
+                    onSave={item.save && onSave ? save : null}
+                />
+            )}
+            {!blindRetry && (result || rating) && <SourceCitation reference={item.reference} />}
             {isShadow && rating && (
-                <div className={`feedback ${rating === 'again' ? 'feedback--mid' : 'feedback--ok'}`} role="status">
+                <div
+                    className={`feedback ${rating === 'skip' ? 'feedback--skip' : rating === 'again' ? 'feedback--mid' : 'feedback--ok'}`}
+                    role="status"
+                >
                     <div className="feedback__row">
                         <span className="feedback__icon">
-                            <Icon name={rating === 'again' ? 'refresh' : 'check'} size={20} strokeWidth={2.5} />
+                            <Icon name={rating === 'skip' ? 'x' : rating === 'again' ? 'refresh' : 'check'} size={20} strokeWidth={2.5} />
                         </span>
                         <div className="feedback__text">
-                            <strong>{rating === 'again' ? 'Đã thêm vào danh sách ôn tập' : rating === 'skip' ? 'Đã bỏ qua câu này' : 'Đã thực hành!'}</strong>
+                            <strong>{rating === 'again' ? againText : rating === 'skip' ? 'Đã bỏ qua câu này' : 'Đã thực hành!'}</strong>
                             <span>
                                 “{item.text}” nghĩa là “{item.meaning}”.
                             </span>
                         </div>
-                        {item.save && onSave && (
-                            <button type="button" className={`save-btn ${saveState === 'saved' ? 'is-saved' : ''}`} onClick={save} disabled={saveState !== 'idle'}>
-                                <Icon name={saveState === 'saved' ? 'bookmark-filled' : 'bookmark'} size={16} />
-                                {saveState === 'saved' ? 'Đã lưu' : 'Lưu vào sổ tay'}
-                            </button>
-                        )}
+                        {item.save && onSave && <SaveButton state={saveState} click={save} />}
                     </div>
-                    {rating !== 'again' && rating !== 'skip' && <img className="feedback__mascot" src="/assets/mascot-cheer.webp" alt="" />}
+                    {ask}
                 </div>
             )}
-
-            {error && (
-                <p className="stage__error" role="alert">
-                    <Icon name="alert" size={16} /> {error}
-                </p>
-            )}
-
-            <footer className="stage__foot">
+            {error && <Alert tone="danger">{error}</Alert>}
+            <footer data-component="Exercise/Actions" className="stage__foot">
                 <div className="stage__secondary">
+                    {onPrev && (
+                        <Button variant="outline" size="lg" className="question-step167" iconLeft="arrow-left" onClick={onPrev}>
+                            Câu trước
+                        </Button>
+                    )}
                     {result && !result.correct && allowRetry && (
-                        <Button variant="light" iconLeft="refresh" onClick={retry}>
-                            Làm lại
-                        </Button>
-                    )}
-                    {!result && !isShadow && response != null && (
-                        <Button variant="ghost" iconLeft="x" onClick={() => setResponse(null)}>
-                            Bỏ chọn
-                        </Button>
-                    )}
-                    {detail && (
-                        <Button variant={showExplain ? 'green' : 'light'} iconLeft="book" onClick={() => setShowExplain((v) => !v)} aria-pressed={showExplain}>
-                            {result.explain ? 'Xem giải thích' : 'Xem dịch nghĩa'}
-                        </Button>
-                    )}
-                    {onAsk && (result || rating) && (
-                        <Button variant="ghost" iconLeft="sparkle" onClick={() => onAsk({ correct: isShadow ? rating !== 'again' : result.correct })}>
-                            Hỏi Ếch Mường
+                        <Button variant="outline" iconLeft="refresh" onClick={retry}>
+                            Thử lại
                         </Button>
                     )}
                     {isShadow && !rating && allowSkip && (
-                        <Button variant="ghost" onClick={() => rate('skip')} disabled={busy}>
+                        <Button variant="outline" size="lg" className="question-step167" onClick={() => rate('skip')} disabled={busy}>
                             Bỏ qua câu này
                         </Button>
                     )}
                 </div>
-                {canContinue ? (
-                    <Button variant="leaf" className="stage__primary" iconRight="arrow-right" onClick={onNext}>
+                {answered ? (
+                    <Button
+                        variant="primary"
+                        className={nextLabel === 'Câu tiếp' ? 'stage__primary question-step167' : 'stage__primary'}
+                        iconRight="arrow-right"
+                        onClick={onNext}
+                    >
                         {nextLabel}
                     </Button>
                 ) : isShadow ? (
-                    <Button variant="leaf" className="stage__primary" iconRight="arrow-right" disabled>
+                    <Button variant="primary" className="stage__primary" iconRight="arrow-right" disabled={true}>
                         {nextLabel}
                     </Button>
                 ) : (
-                    <Button variant="leaf" className="stage__primary" onClick={check} disabled={response == null || (Array.isArray(response) && !response.length)} loading={busy}>
+                    <Button
+                        variant="primary"
+                        className="stage__primary"
+                        onClick={check}
+                        disabled={response == null || (Array.isArray(response) && !response.length)}
+                        loading={busy}
+                    >
                         Kiểm tra
                     </Button>
                 )}

@@ -77,6 +77,8 @@ beforeEach(() => {
     prisma.lessonSession.deleteMany = async ({ where }) => ({ count: Number(db.sessions.delete(where.lessonId)) });
     prisma.attempt.findMany = async ({ take }) => db.attempts.slice(0, take).map(copy);
     prisma.attempt.findFirst = async ({ where }) => copy(db.attempts.find((a) => a.score === where.score) || null);
+    prisma.examAttempt.findMany = async () => [];
+    prisma.examAttempt.findFirst = async () => null;
     prisma.attempt.create = async ({ data }) => {
         const row = { id: `attempt-${db.attempts.length}`, ...copy(data) };
         db.attempts.unshift(row);

@@ -20,6 +20,9 @@ const norm = (s) => String(s ?? '').normalize('NFC').trim().toLowerCase().replac
 
 export const allLessons = (C) => C.STAGES.flatMap((s) => s.lessons);
 
+/** "Bài n" as shown to learners: the place in the course. Ids are permanent and may have gaps. */
+export const lessonNumber = (lesson) => lesson.number ?? lesson.id;
+
 export function findLesson(C, id) {
     const n = Number(id);
     for (const s of C.STAGES) {
@@ -111,7 +114,7 @@ export function stageLockReason(C, stageId) {
     const prev = C.STAGES[i - 1];
     if (!prev) return null;
     return prev.lessons.some((l) => l.published)
-        ? `Hoàn thành 100% Chặng ${prev.id}: ${prev.title} để mở khoá.`
+        ? `Hoàn thành Chặng ${prev.id} để mở khóa.`
         : `Chặng ${prev.id}: ${prev.title} đang được biên soạn. Chặng này mở khi bạn hoàn thành chặng ${prev.id}.`;
 }
 export function assertStageOpen(C, data, stageId) {
@@ -154,7 +157,7 @@ export function lockReason(C, data, lessonId, status) {
     const stageId = allLessons(C).find((l) => l.id === lessonId)?.stageId;
     if (stageId && !stageGates(C, data)[stageId]) return stageLockReason(C, stageId);
     const prev = previousPublished(C, lessonId);
-    return prev ? `Hoàn thành Bài ${prev.id}: ${prev.title} với kết quả từ ${C.PASS_THRESHOLD}% để mở khoá.` : null;
+    return prev ? `Hoàn thành Bài ${lessonNumber(prev)} với kết quả từ ${C.PASS_THRESHOLD}% để mở khóa.` : null;
 }
 
 export function decorateStages(C, data) {
@@ -163,6 +166,7 @@ export function decorateStages(C, data) {
     return C.STAGES.map((s, i) => {
         const lessons = s.lessons.map((l) => ({
             id: l.id,
+            number: lessonNumber(l),
             title: l.title,
             minutes: l.minutes,
             published: !!l.published,
@@ -288,7 +292,7 @@ export function focusLessons(C, data, now = Date.now()) {
             continue;
         }
         const p = data.lessons[f.lessonId];
-        out.push({ ...f, title: found.lesson.title, best: p?.best ?? null, passed: !!p?.passed });
+        out.push({ ...f, number: lessonNumber(found.lesson), title: found.lesson.title, best: p?.best ?? null, passed: !!p?.passed });
     }
     return out.sort((a, b) => b.wrong - a.wrong || b.open - a.open || (a.best ?? 0) - (b.best ?? 0)).slice(0, 4);
 }
@@ -325,11 +329,27 @@ export function scheduleCard(card, correct, now = Date.now()) {
 
 export const BADGES = [
     { id: 'khoi-dau', title: 'Khởi đầu', desc: 'Hoàn thành bài học đầu tiên', icon: 'flag', test: (d) => Object.values(d.lessons).some((l) => l.passed) },
-    { id: 'tai-thinh', title: 'Tai thính', desc: 'Nghe đúng 10 câu', icon: 'headphones', test: (d) => d.partStats.listen.correct >= 10 },
-    { id: 'kien-tri', title: 'Kiên trì', desc: 'Học 3 ngày liên tiếp', icon: 'flame', test: (d) => longestStreakOf(d) >= 3 },
+    { id: 'tai-thinh', title: 'Tai thính', desc: 'Nghe đúng 10 câu', icon: 'headphones', progress: (d) => [d.partStats.listen.correct, 10], test: (d) => d.partStats.listen.correct >= 10 },
+    { id: 'kien-tri', title: 'Kiên trì', desc: 'Học 3 ngày liên tiếp', icon: 'flame', progress: (d) => [longestStreakOf(d), 3], test: (d) => longestStreakOf(d) >= 3 },
     { id: 'hoan-hao', title: 'Hoàn hảo', desc: 'Đạt 100% một bài học', icon: 'star', test: (d) => d.hasPerfectAttempt ?? d.attempts.some((a) => a.score === 100) },
-    { id: 'cham-on', title: 'Chăm ôn', desc: 'Ôn tập 10 lượt', icon: 'refresh', test: (d) => (d.reviewDone || 0) >= 10 },
-    { id: 'ben-bi', title: 'Bền bỉ', desc: 'Học 7 ngày liên tiếp', icon: 'calendar', test: (d) => longestStreakOf(d) >= 7 },
+    { id: 'cham-on', title: 'Chăm ôn', desc: 'Ôn tập 10 lượt', icon: 'refresh', progress: (d) => [d.reviewDone || 0, 10], test: (d) => (d.reviewDone || 0) >= 10 },
+    { id: 'ben-bi', title: 'Bền bỉ', desc: 'Học 7 ngày liên tiếp', icon: 'calendar', progress: (d) => [longestStreakOf(d), 7], test: (d) => longestStreakOf(d) >= 7 },
+    { id: 'thi-dat', title: 'Vượt vũ môn', desc: 'Đạt một đề đủ bốn kỹ năng', icon: 'clipboard', test: (d) => !!d.examPassed },
     { id: 'tron-chang', title: 'Trọn chặng', desc: 'Hoàn thành 100% một chặng', icon: 'trophy', test: (d) => (d.stagesDone ?? 0) >= 1 },
-    { id: 'sieng-on', title: 'Siêng ôn', desc: 'Ôn tập 50 lượt', icon: 'layers', test: (d) => (d.reviewDone || 0) >= 50 },
+    { id: 'sieng-on', title: 'Siêng ôn', desc: 'Ôn tập 50 lượt', icon: 'layers', progress: (d) => [d.reviewDone || 0, 50], test: (d) => (d.reviewDone || 0) >= 50 },
 ];
+
+/** Accuracy per skill from lessons and recent practice papers; the weakest needs at least 3 answers to be named. */
+export function skillSummary(partStats, exams = []) {
+    const sums = { listen: { ...partStats.listen }, grammar: { ...partStats.build }, read: { correct: 0, total: 0 }, write: { correct: 0, total: 0 } };
+    for (const exam of exams) {
+        for (const { key, correct, total } of exam.sections ?? []) {
+            if (!Object.hasOwn(sums, key)) continue;
+            sums[key].correct += correct;
+            sums[key].total += total;
+        }
+    }
+    const list = Object.entries(sums).map(([key, s]) => ({ key, ...s, percent: s.total ? Math.round((s.correct / s.total) * 100) : null }));
+    const weakest = list.filter((s) => s.total >= 3 && s.percent < 80).sort((a, b) => a.percent - b.percent)[0]?.key ?? null;
+    return { list, weakest };
+}

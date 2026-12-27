@@ -20,7 +20,7 @@ export function formatWhen(ts) {
 export function formatDue(ts) {
     if (ts == null) return 'Đã thuộc';
     const diff = ts - Date.now();
-    if (diff <= 0) return 'Đến hạn ôn';
+    if (diff <= 0) return 'Cần ôn hôm nay';
     const days = Math.ceil(diff / DAY);
     return days <= 1 ? 'Ôn lại ngày mai' : `Ôn lại sau ${days} ngày`;
 }

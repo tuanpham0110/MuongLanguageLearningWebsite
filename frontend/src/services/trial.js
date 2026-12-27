@@ -1,13 +1,11 @@
-/**
- * Account-free adapter for the public "Học thử" lesson.
- * Same interface as the server adapter in LessonPlayer. Grading happens on the
- * backend (answers never reach the browser); nothing is stored.
- */
-import { cms, content } from './api.js';
+import { cms, content, learning, notebook } from './api.js';
 
 /** Admin preview of any lesson, drafts included: same flow as the trial, graded by the server, nothing stored. */
 export function createPreviewAdapter(lessonId) {
-    return createTrialAdapter({ load: () => cms.preview(lessonId), grade: (itemId, response) => cms.previewAnswer(lessonId, itemId, response) });
+    return createTrialAdapter({
+        load: () => cms.preview(lessonId),
+        grade: (itemId, response) => cms.previewAnswer(lessonId, itemId, response),
+    });
 }
 
 export function createTrialAdapter({ load = content.trial, grade = content.trialAnswer } = {}) {
@@ -40,7 +38,10 @@ export function createTrialAdapter({ load = content.trial, grade = content.trial
             const parts = {
                 listen: { correct: ids('listen').filter((id) => answers[id]).length, total: ids('listen').length },
                 build: { correct: ids('build').filter((id) => answers[id]).length, total: ids('build').length },
-                shadow: { practiced: ids('shadow').filter((id) => shadow[id] && shadow[id] !== 'skip').length, total: ids('shadow').length },
+                shadow: {
+                    practiced: ids('shadow').filter((id) => shadow[id] && shadow[id] !== 'skip').length,
+                    total: ids('shadow').length,
+                },
             };
             const total = parts.listen.total + parts.build.total;
             const score = total ? Math.round(((parts.listen.correct + parts.build.correct) / total) * 100) : 100;
@@ -60,5 +61,18 @@ export function createTrialAdapter({ load = content.trial, grade = content.trial
             for (const k of Object.keys(answers)) delete answers[k];
             for (const k of Object.keys(shadow)) delete shadow[k];
         },
+    };
+}
+
+export function createLessonAdapter(lessonId) {
+    return {
+        start: () => learning.startLesson(lessonId),
+        answer: (itemId, response, version) => learning.answer(lessonId, itemId, response, version),
+        rate: (itemId, rating, version) => learning.rateShadow(lessonId, itemId, rating, version),
+        saveStep: (step) => learning.saveStep(lessonId, step).catch(() => {}),
+        finish: (version) => learning.finishLesson(lessonId, version),
+        restart: () => learning.restartLesson(lessonId),
+        save: (entry) => notebook.save(entry),
+        savedIds: () => notebook.list().then((entries) => new Set(entries.map((entry) => entry.id))),
     };
 }

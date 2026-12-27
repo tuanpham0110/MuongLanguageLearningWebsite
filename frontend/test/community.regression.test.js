@@ -46,7 +46,7 @@ test('failed chat sends keep the draft and duplicate submits share one in-flight
         '../hooks/usePolling.js': { __esModule: true, default: () => ({ data: { messages: [], nextBefore: null }, setData() {}, reload() {} }) },
         '../hooks/useCommunityRead.js': { __esModule: true, default() {} },
         '../context/MessageNotificationsContext.jsx': { useMessageNotifications: () => ({ community: 0, support: 0 }), OPEN_COMMUNITY_EVENT: 'open-room' },
-        '../components/MessageCenter.jsx': { UnreadBadge: 'UnreadBadge' },
+        '../components/UnreadBadge.jsx': { __esModule: true, default: 'UnreadBadge' },
         '../utils/community.js': { isCommunityUnread, mergeCommunity, mergeCommunityMessages },
         '../utils/messageDelivery.js': { messageAttempt },
     });

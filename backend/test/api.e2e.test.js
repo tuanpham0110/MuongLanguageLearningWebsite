@@ -181,6 +181,7 @@ describe('notebook + review + public', () => {
     test('public trial lesson works without an account', async () => {
         const t = await api('GET', '/content/trial', null, false);
         assert.equal(t.status, 200);
+        assert.equal(t.data.lesson.number, 1);
         const a = await api('POST', '/content/trial/answers', { itemId: 'l1-ep-em', response: 'ếm' }, false);
         assert.equal(a.data.correct, true);
     });

@@ -86,7 +86,7 @@ export default function usePlayback({ src, text, rate = 1 }) {
         u.onerror = (e) => {
             cancelAnimationFrame(rafRef.current);
             if (e.error === 'canceled' || e.error === 'interrupted') return;
-            setState((s) => ({ ...s, playing: false, error: 'Không phát được giọng đọc. Hãy thử lại.' }));
+            setState((s) => ({ ...s, playing: false, error: 'Chưa phát được giọng đọc trên thiết bị này.' }));
         };
         setState((s) => ({ ...s, duration: est }));
         synth.speak(u);

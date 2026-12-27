@@ -1,0 +1,30 @@
+.route15 .cta16 {
+    display: flex;
+    justify-content: center;
+    padding-top: clamp(28px, 4vw, 56px);
+}
+.route15 .chapter15 {
+    transition: transform 0.64s cubic-bezier(0.22, 0.78, 0.22, 1);
+}
+.route15 .chapter15:after {
+    transition: opacity 0.58s ease;
+}
+.route15 .scene15,
+.route15 .animal15,
+.route15 .info15 {
+    transition:
+        transform 0.72s cubic-bezier(0.2, 0.72, 0.22, 1),
+        opacity 0.32s ease;
+}
+.route15 .chapter15[aria-hidden='false'] .info15 {
+    transition-delay: 0s, 0.12s;
+}
+@media (prefers-reduced-motion: reduce) {
+    .route15 .chapter15,
+    .route15 .chapter15:after,
+    .route15 .scene15,
+    .route15 .animal15,
+    .route15 .info15 {
+        transition: none;
+    }
+}

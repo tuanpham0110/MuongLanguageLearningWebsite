@@ -6,7 +6,7 @@ import usePolling from '../hooks/usePolling.js';
 import useMeta from '../hooks/useMeta.js';
 import { mergeMessages, SUPPORT_READ_EVENT } from '../utils/support.js';
 import { useMessageNotifications } from '../context/MessageNotificationsContext.jsx';
-import { UnreadBadge } from '../components/MessageCenter.jsx';
+import UnreadBadge from '../components/UnreadBadge.jsx';
 
 const TOPICS = ['Tôi không nghe được âm thanh trong bài học', 'Tôi muốn góp ý về nội dung bài học', 'Tôi gặp lỗi khi đăng nhập / tài khoản', 'Tôi muốn đề xuất tính năng mới'];
 
@@ -30,7 +30,7 @@ export default function Support() {
     }
 
     return (
-        <div className="support">
+        <div data-component="Support/Chat" className="support">
             <header className="page-head">
                 <div>
                     <h1>Hỗ trợ</h1>
@@ -69,7 +69,7 @@ export default function Support() {
                             empty={
                                 <>
                                     <img src="/assets/mascot-point.webp" alt="" />
-                                    <p>Bạn chưa có tin nhắn nào. Hãy mô tả điều bạn cần – càng cụ thể càng dễ hỗ trợ.</p>
+                                    <p>Bạn chưa có tin nhắn nào. Hãy mô tả điều bạn cần - càng cụ thể càng dễ hỗ trợ.</p>
                                 </>
                             }
                         />
@@ -80,7 +80,7 @@ export default function Support() {
                     {meta?.supportEmail && (
                         <section className="panel support__card">
                             <h2>
-                                <Icon name="mail" size={18} /> Liên hệ qua email
+                                <Icon name="mail" size={20} /> Liên hệ qua email
                             </h2>
                             <p>Bạn có thể gửi tệp đính kèm hoặc báo lỗi đăng nhập qua email.</p>
                             <a className="support__mail" href={`mailto:${meta.supportEmail}?subject=${encodeURIComponent('[MUONGLAB] Cần hỗ trợ')}`}>
@@ -88,9 +88,9 @@ export default function Support() {
                             </a>
                         </section>
                     )}
-                    <section className="panel support__card">
+                    <section className="panel support__card hint162">
                         <h2>
-                            <Icon name="bulb" size={18} /> Để được hỗ trợ nhanh
+                            <Icon name="bulb" size={20} /> Để được hỗ trợ nhanh
                         </h2>
                         <ul>
                             <li>Nói rõ bạn đang ở bài học hoặc trang nào.</li>

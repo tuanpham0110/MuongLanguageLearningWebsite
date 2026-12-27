@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allEntries, searchDictionary } from '../src/modules/content/dictionary.js';
+import { allEntries, lessonLookup, searchDictionary } from '../src/modules/content/dictionary.js';
 
 const word = (id, text, meaning, more = {}) => ({ id, word: text, meaning, topic: 'Khác', lessonId: null, ...more });
 const C = {
@@ -29,6 +29,10 @@ test('filters combine, and drafts are not linked', () => {
     assert.deepEqual(searchDictionary(C, { lesson: 1, type: 'sentence' }).items.map((e) => e.ref), ['s1']);
     assert.deepEqual(searchDictionary(C, { topic: 'Số đếm', type: 'word' }).items.map((e) => e.ref), ['pa']);
     assert.equal(searchDictionary(C, { q: 'ếm' }).items[0].lesson, null);
+    const lessonOf = lessonLookup({ STAGES: [{ lessons: [{ id: 15, number: 10, title: 'Xưng hô', published: true }, { id: 16, number: 11, title: 'Nháp', published: false }] }] });
+    assert.deepEqual(lessonOf({ lessonId: 15 }), { id: 15, number: 10, title: 'Xưng hô' }, 'the number follows the course order, not the id');
+    assert.equal(lessonOf({ lessonId: 16 }), null);
+    assert.equal(lessonOf({ lessonId: null }), null);
 });
 
 test('examples respect tone marks and same-meaning words are listed', () => {

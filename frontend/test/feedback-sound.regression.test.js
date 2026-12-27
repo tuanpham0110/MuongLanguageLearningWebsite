@@ -115,7 +115,6 @@ test('exercise unlocks on submission and plays only fresh successful grading res
     const h = hookHarness('../../src/components/learn/ExerciseStage.jsx', {
         '../Icon.jsx': { __esModule: true, default: 'Icon' },
         '../SourceCitation.jsx': { __esModule: true, default: 'SourceCitation' },
-        '../ui.jsx': { Button: 'Button' },
         './ShadowExercise.jsx': { __esModule: true, default: 'ShadowExercise' },
         './FeedbackSoundToggle.jsx': { __esModule: true, default: 'FeedbackSoundToggle' },
         '../../hooks/useFeedbackSound.js': { __esModule: true, default: () => ({ prepare: () => calls.push('unlock'), play: (value) => calls.push(value) }) },
@@ -137,7 +136,7 @@ test('exercise unlocks on submission and plays only fresh successful grading res
     assert.deepEqual(calls, ['unlock', 'answer', false]);
     h.render(props);
     assert.equal(calls.length, 3, 're-rendering feedback stays silent');
-    nodes(h.render(props), (n) => n.type === 'Button' && textOf(n) === 'Làm lại')[0].props.onClick();
+    nodes(h.render(props), (n) => n.type === 'Button' && textOf(n) === 'Thử lại')[0].props.onClick();
     nodes(h.render(props), (n) => n.type === 'ListenExercise')[0].props.setResponse('two');
     fail = true;
     await check();

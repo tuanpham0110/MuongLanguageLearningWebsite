@@ -54,6 +54,15 @@ export function allEntries(C, { pending = false } = {}) {
     return [...words.map((v) => toEntry('word', v)), ...sentences.map((s) => toEntry('sentence', s))];
 }
 
+/** The published lesson that teaches an entry, with the number learners see. */
+export function lessonLookup(C) {
+    const lessons = new Map(C.STAGES.flatMap((s) => s.lessons).map((l) => [l.id, l]));
+    return (entry) => {
+        const l = lessons.get(entry.lessonId);
+        return l?.published ? { id: l.id, number: l.number, title: l.title } : null;
+    };
+}
+
 /** First letter without its tone but with ă, â, đ, ê, ô, ơ, ư – the way a Vietnamese index is ordered. */
 const TONES = /[\u0300\u0301\u0303\u0309\u0323]/g;
 const initial = (s) => (lower(s).normalize('NFD').replace(TONES, '').normalize('NFC').match(/\p{L}/u)?.[0] ?? '#').toLocaleUpperCase('vi');
@@ -64,7 +73,7 @@ const initial = (s) => (lower(s).normalize('NFD').replace(TONES, '').normalize('
  * @param {{ q?: string, dir?: 'all'|'mtq'|'vi', type?: 'all'|'word'|'sentence', lesson?: number, topic?: string, limit?: number, offset?: number }} opts
  */
 export function searchDictionary(C, { q = '', dir = 'all', type = 'all', lesson, topic, limit = 30, offset = 0 } = {}) {
-    const lessons = new Map(C.STAGES.flatMap((s) => s.lessons).map((l) => [l.id, l]));
+    const lessonOf = lessonLookup(C);
     const entries = allEntries(C, { pending: true });
     const inScope = entries.filter((e) => (type === 'all' || e.type === type) && (lesson == null || e.lessonId === lesson) && (!topic || e.topic === topic));
     const query = lower(q).replace(/[?!.,…]+$/u, '');
@@ -98,7 +107,7 @@ export function searchDictionary(C, { q = '', dir = 'all', type = 'all', lesson,
         return {
             ...e,
             approximate: !!query && s < 10,
-            lesson: e.lessonId && lessons.get(e.lessonId)?.published ? { id: e.lessonId, title: lessons.get(e.lessonId).title } : null,
+            lesson: lessonOf(e),
             // other words with the same meaning, often from another dialect
             same: e.type === 'word' ? [...new Set(byMeaning.get(lower(e.meaning)).map((x) => x.text))].filter((t) => lower(t) !== lower(e.text)).slice(0, 4) : [],
             examples: e.type === 'word' ? sentences.filter((x) => ` ${wordsOnly(x.text)} `.includes(` ${word} `)).slice(0, 3).map((x) => ({ text: x.text, meaning: x.meaning })) : [],

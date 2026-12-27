@@ -18,9 +18,11 @@ import {
     isGradable,
     itemLabel,
     lessonItemIds,
+    lessonNumber,
     lockReason,
     publicItem,
     revealed,
+    skillSummary,
     stageComplete,
     stageGates,
     statuses,
@@ -46,9 +48,22 @@ async function persistStageUnlocks(tx, userId, C, data) {
     await tx.user.update({ where: { id: userId }, data: { unlockedStages: data.unlockedStages } });
 }
 
+/** Adds the current "Bài n" to attempts; a lesson deleted since then has none. */
+const withNumbers = (C, attempts) => {
+    const numbers = new Map(allLessons(C).map((l) => [l.id, lessonNumber(l)]));
+    return attempts.map((a) => ({ ...a, number: numbers.get(a.lessonId) ?? null }));
+};
+
 export const learningService = {
     async overview(userId) {
-        const [C, data, supportUnread] = await Promise.all([getContent(), loadState(userId), supportService.unread(userId)]);
+        const [C, data, supportUnread, exams, passedExam] = await Promise.all([
+            getContent(),
+            loadState(userId),
+            supportService.unread(userId),
+            prisma.examAttempt.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 10, omit: { results: true } }),
+            prisma.examAttempt.findFirst({ where: { userId, passed: true }, select: { id: true } }),
+        ]);
+        data.examPassed = !!passedExam;
         const stages = decorateStages(C, data);
         const lessons = stages.flatMap((s) => s.lessons.map((l) => ({ ...l, stage: s })));
         const total = lessons.filter((l) => l.published).length;
@@ -68,6 +83,7 @@ export const learningService = {
                 const done = ids.filter((id) => answers[id] || shadow[id]).length;
                 resume = {
                     lessonId: lesson.id,
+                    number: lessonNumber(lesson),
                     title: lesson.title,
                     stageId: stage.id,
                     stageTitle: stage.title,
@@ -102,6 +118,10 @@ export const learningService = {
         if (currentL && currentL.id !== resume?.lessonId && currentL.id !== retry?.lessonId) {
             plan.push({ kind: 'learn', lessonId: currentL.id, title: currentL.title, reason: currentL.attempts ? 'Bài tiếp theo trong lộ trình.' : 'Bài mới tiếp theo trong lộ trình.' });
         }
+        const passedLessons = Object.values(data.lessons).filter((l) => l.passed);
+        if (passedLessons.length >= 2 && (!exams.length || passedLessons.some((l) => l.lastAt > exams[0].createdAt.getTime()))) {
+            plan.push({ kind: 'exam', reason: exams.length ? 'Bạn đã học thêm bài mới từ lần luyện trước.' : `Bạn đã xong ${passedLessons.length} bài, thử một đề để biết phần nào còn yếu.` });
+        }
         if (!plan.length) plan.push({ kind: 'practice', reason: 'Bạn đã học hết các bài hiện có. Luyện từ vựng để giữ trí nhớ.' });
 
         return {
@@ -126,6 +146,8 @@ export const learningService = {
                 xp: { total: xpOf(data), today: dayXp(data.daily[todayKey], data.goal), week: week.map((d) => ({ day: d.day, xp: dayXp(d, data.goal) })), rules: XP, level: levelOf(xpOf(data)) },
             },
             focus,
+            skills: skillSummary(data.partStats, exams),
+            lastExam: exams[0] ? { id: exams[0].id, title: exams[0].title, score: exams[0].score, passed: exams[0].passed, at: exams[0].createdAt.getTime() } : null,
             plan: plan.slice(0, 3),
             review: {
                 due: due.length,
@@ -136,9 +158,12 @@ export const learningService = {
                     .slice(0, 3)
                     .map((c) => ({ itemId: c.itemId, part: c.part, label: itemLabel(C, c.itemId), wrong: c.wrong, lessonId: c.lessonId })),
             },
-            recent: data.attempts.slice(0, 5),
+            recent: withNumbers(C, data.attempts.slice(0, 5)),
             support: { unread: supportUnread },
-            badges: BADGES.map(({ test, ...b }) => ({ ...b, earned: test(data) })),
+            badges: BADGES.map(({ test, progress, ...badge }) => {
+                const [value, target] = progress?.(data) ?? [];
+                return { ...badge, earned: test(data), ...(target ? { progress: { value: Math.min(value, target), target } } : {}) };
+            }),
         };
     },
 
@@ -202,7 +227,7 @@ export const learningService = {
             // send back what was already answered so the player can restore feedback
             const answered = Object.fromEntries(Object.entries(session.answers).map(([itemId, a]) => [itemId, { ...a, ...revealed(C, itemId) }]));
             return {
-                lesson: { id: lesson.id, title: lesson.title, minutes: lesson.minutes, goals: lesson.goals ?? [], references: lessonReferences(C, lesson) },
+                lesson: { id: lesson.id, number: lessonNumber(lesson), title: lesson.title, minutes: lesson.minutes, goals: lesson.goals ?? [], references: lessonReferences(C, lesson) },
                 stage: { id: stage.id, title: stage.title, tone: stage.tone },
                 // seeded by the session: the order of the choices stays put if the learner leaves and resumes
                 parts: PART_ORDER.map((p) => ({ ...C.PARTS[p], items: (lesson.parts?.[p] ?? []).map((iid) => publicItem(C, iid, `${userId}:${session.startedAt}`)) })).filter(
@@ -371,6 +396,7 @@ export const learningService = {
             return {
                 id: row.id,
                 lessonId: lesson.id,
+                number: lessonNumber(lesson),
                 stageId: stage.id,
                 title: lesson.title,
                 score,
@@ -380,8 +406,8 @@ export const learningService = {
                 durationSec,
                 threshold: C.PASS_THRESHOLD,
                 best: rec.best,
-                unlocked: unlocked.map((uid) => ({ id: uid, title: findLesson(C, uid).lesson.title })),
-                next: next ? { id: next.id, title: next.title, stageId: next.stageId } : null,
+                unlocked: unlocked.map((uid) => { const { lesson: l } = findLesson(C, uid); return { id: uid, number: lessonNumber(l), title: l.title }; }),
+                next: next ? { id: next.id, number: lessonNumber(next), title: next.title, stageId: next.stageId } : null,
                 stageTransition,
                 review: wrongIds.map((iid) => ({ itemId: iid, part: C.ITEMS[iid].part, label: itemLabel(C, iid, { reveal: true }) })),
             };
@@ -394,7 +420,8 @@ export const learningService = {
     },
 
     async history(userId) {
-        return (await prisma.attempt.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 100 })).map(toAttempt);
+        const [C, rows] = await Promise.all([getContent(), prisma.attempt.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, take: 100 })]);
+        return withNumbers(C, rows.map(toAttempt));
     },
 
     async setGoal(userId, goal) {

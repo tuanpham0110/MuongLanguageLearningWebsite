@@ -1,76 +1,103 @@
-/*
-    * MUONGLAB design tokens
-    * Derived from the Figma export: forest green + clay orange on warm paper.
-    */
+/* Foundation · light */
 :root {
-    /* Brand – forest */
-    --forest-950: #0b3d22; /* ink / headings */
-    --forest-900: #004a26; /* pressed */
-    --forest-800: #135a3d;
-    --forest-700: #1b6648; /* primary green */
-
-    --forest-600: #00843f; /* hover / banner */
-    --leaf-500: #4ca52a;
-    --leaf-300: #93b25f; /* sage – stage 1 */
-    --leaf-200: #bed9b1;
-    --leaf-100: #e2f0cf; /* flashcard back */
-    --leaf-50: #f0f6e8;
-
-    /* Accent – clay orange */
-    --clay-800: #993300;
-    --clay-700: #c24a0e; /* CTA pressed */
-    --clay-600: #e35a00; /* primary CTA */
-    --clay-500: #f97316; /* underline, chips */
-    --clay-300: #f0ae62;
-    --clay-200: #f9d1b4;
-    --clay-100: #feeedd;
-    --clay-50: #fff7ee;
-
-    /* Stage 3 – river blue */
-    --river-500: #6f93cc;
+    --forest-950: #123f2a;
+    --forest-900: #0b4a2b;
+    --forest-800: #10683d;
+    --forest-700: #16804a;
+    --forest-600: #0d8a4c;
+    --leaf-700: #2c7f1d;
+    --leaf-500: #34a836;
+    --leaf-300: #55a86f;
+    --leaf-200: #b5e69b;
+    --leaf-100: #ddf2d0;
+    --leaf-50: #f0f8e9;
+    --clay-800: #8f3206;
+    --clay-700: #9e3d0a;
+    --clay-600: #c94f0d;
+    --clay-500: #e76516;
+    --clay-300: #f49a52;
+    --clay-200: #ffd3ad;
+    --clay-100: #fde3c7;
+    --clay-50: #fff3e7;
+    --river-600: #45699f;
+    --river-300: #9db7dd;
     --river-200: #d4e0f0;
     --river-50: #eef3fa;
-
-    /* Neutrals – warm paper */
-    --paper: #faf6ef;
-    --paper-2: #f4eee3;
+    --sun-500: #ffc72c;
+    --sun-100: #fff3c7;
+    --paper: #fffcf5;
+    --paper-2: #faf3e3;
     --surface: #ffffff;
-    --line: #e8e0d1;
-    --line-strong: #d4c9b5;
-    --ink: #18241d;
-    --ink-2: #3f4b43;
-    --muted: #6b746d;
-    --subtle: #9aa199;
-
-    /* Sidebar – warm paper with forest accents */
-    --sidebar-bg: var(--paper);
-    --sidebar-accent: var(--forest-700);
-
-    /* Feedback */
-    --success: #2f8a3e;
-    --success-bg: #e8f4e6;
-    --warning: #b86e00;
-    --warning-bg: #fff3dc;
-    --danger: #c2341b;
-    --danger-bg: #fdebe7;
-
-    /* Typography */
-    /* System UI stack – the same family Facebook / Zalo render with
-       (Segoe UI on Windows, San Francisco on Apple, Roboto on Android). */
+    --line: #eee5d2;
+    --line-strong: #d2c4a6;
+    --ink: #14241b;
+    --ink-2: #37463c;
+    --muted: #56635a;
+    --subtle: #5f6b62;
+    --primary: var(--forest-700);
+    --primary-hover: var(--forest-800);
+    --primary-active: var(--forest-900);
+    --on-primary: var(--surface);
+    --secondary: var(--leaf-100);
+    --secondary-hover: var(--base-secondary-hover);
+    --on-secondary: var(--forest-900);
+    --accent: var(--clay-600);
+    --accent-bg: var(--clay-100);
+    --hot: var(--base-hot);
+    --hot-hover: var(--clay-600);
+    --hot-active: var(--clay-700);
+    --streak: var(--clay-500);
+    --disabled-bg: var(--base-disabled-bg);
+    --on-disabled: var(--base-on-disabled);
+    --skill-listen: #1b5fb4;
+    --skill-listen-bg: #dcecff;
+    --skill-speak: #b93c06;
+    --skill-speak-bg: #ffe4cc;
+    --skill-read: #0a7340;
+    --skill-read-bg: #d3f5c6;
+    --skill-write: #ad1f64;
+    --skill-write-bg: #ffdfec;
+    --skill-vocab: #855400;
+    --skill-vocab-bg: #ffedaf;
+    --skill-grammar: #0b6b78;
+    --skill-grammar-bg: #cdf3f4;
+    --grad-primary: linear-gradient(180deg, #0c8549, #077039);
+    --grad-hero: var(--forest-800);
+    --grad-focus: var(--leaf-50);
+    --grad-progress: linear-gradient(90deg, #0d8a4c, #34a836);
+    --book-paper: #fffdf6;
+    --book-edge: #e9dcbc;
+    --book-shade: rgba(92, 66, 20, 0.16);
+    --success: #0b6e34;
+    --success-bg: #e2f8dc;
+    --success-line: #8fd88a;
+    --warning: #7d4a00;
+    --warning-bg: #fff3cf;
+    --warning-line: #f2c45c;
+    --danger: var(--base-danger);
+    --danger-hover: var(--base-danger-hover);
+    --danger-bg: #ffe9e4;
+    --danger-line: #f0a090;
+    --info: #1b5fb4;
+    --info-bg: #e8f2ff;
+    --info-line: #aed0f7;
     --font-system: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif;
     --font-display: var(--font-system);
     --font-body: var(--font-system);
-
+    --font-book: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Noto Serif', Georgia, serif;
     --text-xs: 0.75rem;
     --text-sm: 0.875rem;
     --text-base: 1rem;
     --text-md: 1.125rem;
     --text-lg: 1.375rem;
     --text-xl: 1.75rem;
-    --text-2xl: 2.25rem;
-    --text-3xl: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem);
-
-    /* Spacing – 4px base */
+    --text-2xl: clamp(1.75rem, 1.4rem + 1.3vw, 2.25rem);
+    --text-3xl: clamp(2rem, 1.6rem + 2.6vw, 3rem);
+    --weight-regular: 400;
+    --weight-medium: 600;
+    --weight-bold: 700;
+    --leading-tight: 1.2;
+    --leading: 1.55;
     --s-1: 4px;
     --s-2: 8px;
     --s-3: 12px;
@@ -81,26 +108,128 @@
     --s-10: 40px;
     --s-12: 48px;
     --s-16: 64px;
+    --s-14: 56px;
     --s-20: 80px;
-
-    /* Shape */
+    --s-24: 96px;
+    --r-xs: 4px;
     --r-sm: 8px;
     --r-md: 12px;
     --r-lg: 18px;
     --r-xl: 24px;
     --r-pill: 999px;
-
-    /* Elevation – kept deliberately soft */
-    --shadow-1: 0 1px 2px rgba(24, 36, 29, 0.06);
-    --shadow-2: 0 1px 2px rgba(24, 36, 29, 0.05), 0 6px 18px -8px rgba(24, 36, 29, 0.14);
-    --shadow-3: 0 2px 4px rgba(24, 36, 29, 0.05), 0 18px 40px -16px rgba(24, 36, 29, 0.22);
-
-    --focus-ring: 0 0 0 3px rgba(249, 115, 22, 0.35);
-
+    --shadow-1: none;
+    --shadow-2: 0 1px 2px rgba(6, 53, 29, 0.05), 0 8px 22px -10px rgba(6, 53, 29, 0.2);
+    --shadow-3: 0 2px 4px rgba(6, 53, 29, 0.06), 0 22px 44px -18px rgba(6, 53, 29, 0.3);
+    --focus-ring: 0 0 0 2px var(--surface), 0 0 0 5px var(--clay-600);
+    --icon-sm: 16px;
+    --icon-md: 20px;
+    --icon-lg: 24px;
+    --icon-xl: 40px;
     --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
-    --dur: 180ms;
-
+    --dur: 140ms;
+    --tap: 44px;
     --header-h: 72px;
     --sidebar-w: 248px;
+    --tabbar-h: 64px;
     --container: 1320px;
+    --page: 1120px;
+    --page-narrow: 760px;
+    --size-sm: 36px;
+    --size-md: 44px;
+    --size-lg: 48px;
+    --control-line: var(--base-control-line);
+    --danger-active: var(--base-danger-active);
+    --grid-desktop: 12;
+    --grid-tablet: 8;
+    --grid-mobile: 4;
+    --motion-menu: 180ms;
+    --motion-modal: 240ms;
+    --clear: transparent;
+    --action-primary-bg: var(--cta);
+    --button-primary-bg: var(--clay-600);
+    --action-primary-bg-hover: var(--cta-hover);
+    --button-primary-bg-hover: var(--clay-700);
+    --action-primary-bg-active: var(--cta-active);
+    --button-primary-bg-active: #833409;
+    --action-primary-fg: var(--surface);
+    --button-primary-fg: var(--action-primary-fg);
+    --action-secondary-bg: var(--secondary);
+    --button-secondary-bg: var(--action-secondary-bg);
+    --action-secondary-bg-hover: var(--secondary-hover);
+    --button-secondary-bg-hover: var(--action-secondary-bg-hover);
+    --action-secondary-bg-active: var(--leaf-200);
+    --button-secondary-bg-active: var(--action-secondary-bg-active);
+    --action-secondary-fg: var(--forest-900);
+    --button-secondary-fg: var(--action-secondary-fg);
+    --action-outline-bg: var(--surface);
+    --button-outline-bg: var(--action-outline-bg);
+    --action-outline-bg-hover: var(--leaf-50);
+    --button-outline-bg-hover: var(--action-outline-bg-hover);
+    --action-outline-bg-active: var(--leaf-100);
+    --button-outline-bg-active: var(--action-outline-bg-active);
+    --action-outline-fg: var(--forest-950);
+    --button-outline-fg: var(--action-outline-fg);
+    --action-text-bg: var(--clear);
+    --button-text-bg: var(--action-text-bg);
+    --action-text-bg-hover: var(--leaf-50);
+    --button-text-bg-hover: var(--action-text-bg-hover);
+    --action-text-bg-active: var(--leaf-100);
+    --button-text-bg-active: var(--action-text-bg-active);
+    --action-text-fg: var(--forest-800);
+    --button-text-fg: var(--action-text-fg);
+    --action-hot-bg: var(--cta);
+    --button-hot-bg: var(--action-hot-bg);
+    --action-hot-bg-hover: var(--cta-hover);
+    --button-hot-bg-hover: var(--action-hot-bg-hover);
+    --action-hot-bg-active: var(--cta-active);
+    --button-hot-bg-active: var(--action-hot-bg-active);
+    --action-hot-fg: var(--surface);
+    --button-hot-fg: var(--action-hot-fg);
+    --action-danger-bg: var(--danger);
+    --button-danger-bg: var(--action-danger-bg);
+    --action-danger-bg-hover: var(--danger-hover);
+    --button-danger-bg-hover: var(--action-danger-bg-hover);
+    --action-danger-bg-active: var(--danger-active);
+    --button-danger-bg-active: var(--action-danger-bg-active);
+    --action-danger-fg: var(--surface);
+    --button-danger-fg: var(--action-danger-fg);
+    --base-secondary-hover: #c9efb2;
+    --base-hot: #cf430b;
+    --base-danger: #c02a17;
+    --base-danger-hover: #9c2010;
+    --base-danger-active: #7b180c;
+    --base-control-line: #738176;
+    --base-disabled-bg: #ebe6db;
+    --base-on-disabled: #5f635d;
+    --v-gap: var(--s-6);
+    --v-2: repeat(2, minmax(0, 1fr));
+    --v-3: repeat(3, minmax(0, 1fr));
+    --cta: #cc4800;
+    --cta-hover: #b73b04;
+    --cta-active: #943207;
+    --ml-green: var(--forest-800);
+    --ml-orange: var(--clay-600);
+    --ml-soft: #fff3e7;
+    --ml-ink: var(--forest-950);
+    --ml-gap: var(--s-6);
+    --type-compact: 15px;
+    --type-body: 16px;
+    --type-label: 14px;
+    --type-caption: 12px;
+    --type-note: 13px;
+    --type-subtitle: 18px;
+    --type-title: 20px;
+    --type-heading: 24px;
+    --button-pad-md: var(--s-1) var(--s-4);
+    --button-pad-sm: 3px var(--s-3);
+    --button-pad-lg: 6px var(--s-6);
+    --button-gap-sm: 6px;
+    --button-gap-md: var(--s-2);
+    --button-pad-review: 11px 22px;
+    --button-gap-review: 9px;
+    --button-pad-lesson: 6px;
+    --button-secondary-rest: var(--forest-800);
+    --button-secondary-over: var(--forest-900);
+    --button-secondary-down: var(--forest-950);
+    --button-secondary-text: var(--surface);
 }

@@ -58,7 +58,7 @@ export default function Login() {
                     <FormAlert tone="info">
                         {location.state.verified
                             ? 'Tài khoản đã được xác thực. Đăng nhập để tiếp tục nơi bạn đang xem.'
-                            : 'Nội dung này dành cho thành viên. Hãy đăng nhập hoặc tạo tài khoản miễn phí – bạn sẽ quay lại đúng trang đang xem.'}
+                            : 'Nội dung này dành cho thành viên. Hãy đăng nhập hoặc tạo tài khoản miễn phí - bạn sẽ quay lại đúng trang đang xem.'}
                     </FormAlert>
                 )}
                 <FormAlert>{formError}</FormAlert>
@@ -70,7 +70,6 @@ export default function Login() {
                     value={form.email}
                     onChange={set('email')}
                     error={errors.email}
-                    autoFocus
                 />
                 <TextField
                     label="Mật khẩu"
@@ -92,7 +91,7 @@ export default function Login() {
                 <Button type="submit" size="lg" block loading={loading}>
                     Đăng nhập
                 </Button>
-                <SocialLogin label="Hoặc đăng nhập bằng" onError={setFormError} />
+                <SocialLogin label="Hoặc" onError={setFormError} />
             </form>
             <p className="auth-foot">
                 Chưa có tài khoản?{' '}

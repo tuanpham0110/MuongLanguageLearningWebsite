@@ -1,0 +1,16 @@
+@media (min-width: 641px) {
+    .result__hero > .result__score {
+        grid-column: 1;
+        grid-row: 1;
+        place-self: center;
+    }
+    .result__hero > .result__copy {
+        grid-column: 2;
+        grid-row: 1;
+    }
+}
+@media (max-width: 640px) {
+    .result__hero > .result__score {
+        justify-self: center;
+    }
+}

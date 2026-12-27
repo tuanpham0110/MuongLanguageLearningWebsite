@@ -1,6 +1,6 @@
 # Học liệu công khai trong Cẩm nang
 
-Danh mục nằm tại `src/modules/content/public-resources.js`, trả về qua `GET /api/content/handbook` cùng ba bài đọc ngắn. Các bài trong database được giữ nguyên; nếu trùng ID, bài trong database được ưu tiên. Không cần seed lại hay migration. Mã frontend dùng `resources` để hiển thị mục **Cẩm nang → Học liệu công khai** (`/cam-nang?muc=hoc-lieu`).
+Danh mục và các bài đọc nằm tại `src/modules/content/public-articles.js`, trả về qua `GET /api/content/handbook`. Mỗi bài ghi nguồn trong `references`. Các bài trong database được giữ nguyên; nếu trùng ID, bài trong database được ưu tiên. Không cần seed lại hay migration. Mã frontend dùng `resources` để hiển thị mục **Cẩm nang → Tài liệu**.
 
 Đối chiếu nguồn ngày **16/11/2026**:
 

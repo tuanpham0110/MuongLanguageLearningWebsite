@@ -69,7 +69,7 @@ contentRoutes.get(
     ah(async (_req, res) => {
         const { C, stage, lesson } = await trialLesson();
         res.json({
-            lesson: { id: lesson.id, title: lesson.title, minutes: lesson.minutes, goals: lesson.goals },
+            lesson: { id: lesson.id, number: lesson.number, title: lesson.title, minutes: lesson.minutes, goals: lesson.goals },
             stage: { id: stage.id, title: stage.title, tone: stage.tone },
             parts: PART_ORDER.map((p) => ({ ...C.PARTS[p], items: (lesson.parts?.[p] ?? []).map((id) => publicItem(C, id)) })).filter((p) => p.items.length),
             session: { step: 0, answers: {}, shadow: {} },

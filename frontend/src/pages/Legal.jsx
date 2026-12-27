@@ -15,10 +15,10 @@ function LegalPage({ title, lead, children }) {
                 </header>
                 <div className="prose">{children}</div>
                 <footer className="article-page__foot">
-                    <Button to="/" variant="light" iconLeft="arrow-left">
+                    <Button to="/" variant="outline" iconLeft="arrow-left">
                         Về trang chủ
                     </Button>
-                    <Button to="/dang-ky" variant="green" iconRight="arrow-right">
+                    <Button to="/dang-ky" variant="primary" iconRight="arrow-right">
                         Tạo tài khoản
                     </Button>
                 </footer>
@@ -40,10 +40,10 @@ function useSupportContact() {
 export function Terms() {
     const contact = useSupportContact();
     return (
-        <LegalPage title="Điều khoản sử dụng" lead="Những quy định khi bạn dùng MUONGLAB – nền tảng học và tra cứu tiếng Mường dành cho đội ngũ công chức trẻ.">
+        <LegalPage title="Điều khoản sử dụng" lead="Những quy định khi bạn dùng MUONGLAB - nền tảng học và tra cứu tiếng Mường dành cho đội ngũ công chức trẻ.">
             <h3>1. Dịch vụ</h3>
             <p>
-                MUONGLAB cung cấp các bài học ngắn, công cụ ôn luyện, sổ tay từ vựng, cẩm nang và trợ lý AI để hỗ trợ việc học tiếng Mường. Dịch vụ được cung cấp
+                MUONGLAB cung cấp các bài học ngắn, công cụ ôn tập, luyện đề, sổ tay tra cứu từ vựng, cẩm nang và trợ lý AI để hỗ trợ việc học tiếng Mường. Dịch vụ được cung cấp
                 miễn phí cho mục đích học tập và có thể thay đổi, bổ sung nội dung theo thời gian.
             </p>
 
@@ -101,7 +101,7 @@ export function Privacy() {
                     <strong>Tài khoản:</strong> họ tên, email và mật khẩu (chỉ lưu ở dạng đã băm, không ai đọc được mật khẩu gốc).
                 </li>
                 <li>
-                    <strong>Việc học:</strong> bài đã làm, điểm số, câu trả lời trong bài đang học dở, danh sách câu cần ôn, sổ tay, mục tiêu và số câu luyện mỗi ngày.
+                    <strong>Việc học:</strong> bài đã làm, điểm số, câu trả lời trong bài đang học dở, danh sách câu cần ôn, kết quả và câu trả lời của các bài luyện đề đã nộp, sổ tay, mục tiêu và số câu luyện mỗi ngày.
                 </li>
                 <li>
                     <strong>Trợ lý AI:</strong> số lượt hỏi mỗi ngày (để giới hạn lượt dùng). Nội dung trò chuyện không được lưu trên máy chủ MUONGLAB; nó chỉ nằm
@@ -118,7 +118,7 @@ export function Privacy() {
             <h3>3. Bên thứ ba</h3>
             <ul>
                 <li>Câu hỏi bạn gửi cho trợ lý AI được chuyển tới dịch vụ mô hình ngôn ngữ Google Gemini để tạo câu trả lời.</li>
-                <li>Nếu bạn đăng nhập bằng Google, chúng tôi nhận từ Google họ tên và email đã xác minh của bạn – không nhận mật khẩu Google.</li>
+                <li>Nếu bạn đăng nhập bằng Google, chúng tôi nhận từ Google họ tên và email đã xác minh của bạn - không nhận mật khẩu Google.</li>
                 <li>Email xác thực và đặt lại mật khẩu được gửi qua dịch vụ thư điện tử của hệ thống.</li>
                 <li>Chúng tôi không bán và không chia sẻ dữ liệu của bạn cho mục đích quảng cáo.</li>
             </ul>

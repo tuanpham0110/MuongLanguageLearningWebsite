@@ -1,0 +1,58 @@
+.route15 .chapter15:not(.ch150) .scene15 {
+    --pos17: 68%;
+}
+.p12-score .p12-ring {
+    place-self: center;
+    justify-items: center;
+    text-align: center;
+}
+.app
+    :is(
+        .dash .gsearch__field,
+        .original-book .dict__bar .dict__search,
+        .v-libtop .dict__search,
+        .support__chat .convo__form textarea,
+        .entry175 #fb-body
+    ) {
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: var(--type-body);
+    min-height: 48px;
+    outline: none !important;
+    box-shadow: none;
+}
+.app :is(.dash .gsearch__field, .original-book .dict__bar .dict__search, .v-libtop .dict__search) {
+    height: 48px;
+    padding: 0 16px;
+    gap: 10px;
+    color: var(--muted);
+}
+.app :is(.dash .gsearch__field, .original-book .dict__bar .dict__search, .v-libtop .dict__search) input {
+    height: 46px;
+    min-height: 0;
+    font-size: var(--type-body);
+    outline: none !important;
+    box-shadow: none !important;
+    border: none;
+}
+.app :is(.dash .gsearch__field, .original-book .dict__bar .dict__search, .v-libtop .dict__search) > svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+.app :is(.support__chat .convo__form textarea, .entry175 #fb-body) {
+    padding: 12px 16px;
+    line-height: 22px;
+}
+.app
+    :is(
+        .dash .gsearch__field,
+        .original-book .dict__bar .dict__search,
+        .v-libtop .dict__search,
+        .support__chat .convo__form textarea,
+        .entry175 #fb-body
+    ):focus-within {
+    border-color: var(--forest-800);
+    box-shadow: 0 0 0 2px #16804a26;
+}

@@ -50,13 +50,14 @@ test('flashcards count unique known cards when revisiting and reset on shuffle',
     button(h.render(props), 'Thẻ trước').props.onClick();
     await button(h.render(props), 'Đã nhớ').props.onClick();
     await button(h.render(props), 'Đã nhớ').props.onClick();
-    assert.match(textOf(h.render(props)), /2\/2 thẻ/);
-    button(h.render(props), 'Trộn và ôn lại').props.onClick();
+    const result = () => nodes(h.render(props), (n) => n.type === 'RoundResult')[0].props;
+    assert.deepEqual([result().correct, result().total], [2, 2]);
+    result().onAgain();
     await button(h.render(props), 'Đã nhớ').props.onClick();
     button(h.render(props), 'Trộn thẻ').props.onClick();
     await button(h.render(props), 'Đã nhớ').props.onClick();
     await button(h.render(props), 'Đã nhớ').props.onClick();
-    assert.match(textOf(h.render(props)), /2\/2 thẻ/);
+    assert.deepEqual([result().correct, result().total], [2, 2]);
     h.unmount();
 });
 

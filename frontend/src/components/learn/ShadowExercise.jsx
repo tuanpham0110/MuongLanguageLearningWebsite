@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Icon from '../Icon.jsx';
 import AudioPlayer, { VoiceNote } from './AudioPlayer.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
+import useMeta from '../../hooks/useMeta.js';
 import useRecorder from '../../hooks/useRecorder.js';
 import { assessor, band } from '../../services/speech/assessment.js';
-import useMeta from '../../hooks/useMeta.js';
-import { useAuth } from '../../context/AuthContext.jsx';
 
 export const RATINGS = [
     { key: 'good', label: 'Giống mẫu', icon: 'check-circle', tone: 'ok' },
@@ -24,14 +24,12 @@ export function NativeCompare({ item, blob, onSuggest, disabled, available, engi
     const [state, setState] = useState({ status: 'idle', result: null, error: '' });
     const ai = (state.result?.engine ?? engine) === 'ai';
     const ctrl = useRef(null);
-
     useEffect(() => {
         ctrl.current?.abort();
         ctrl.current = null;
         setState({ status: 'idle', result: null, error: '' });
     }, [blob, item.id, available, engine]);
     useEffect(() => () => ctrl.current?.abort(), []);
-
     async function run() {
         if (ctrl.current || !blob || !available) return;
         const controller = new AbortController();
@@ -47,12 +45,10 @@ export function NativeCompare({ item, blob, onSuggest, disabled, available, engi
             if (ctrl.current === controller) ctrl.current = null;
         }
     }
-
     const r = state.result;
     const b = r ? band(r.score, r.engine ?? engine) : null;
     const pct = r?.score ?? 0;
-    const C = 2 * Math.PI * 34;
-
+    const C = Math.PI * 2 * 34;
     return (
         <div className={`native ${available ? '' : 'is-pending'} ${b ? `native--${b.tone}` : ''}`}>
             <div className="native__gauge" aria-hidden={!r}>
@@ -66,49 +62,68 @@ export function NativeCompare({ item, blob, onSuggest, disabled, available, engi
                 <strong className="native__title">
                     <Icon name="gauge" size={16} /> {ai ? 'Độ trùng âm tiết trong bản chép (thử nghiệm)' : 'Độ giống người bản địa'}
                 </strong>
-                {!available ? (
-                    <p className="native__text">Đối chiếu bản ghi chưa khả dụng. Bạn vẫn có thể tự nghe và đánh giá.</p>
-                ) : r ? (
-                    <>
-                        <p className={`native__band native__band--${b.tone}`}>{b.label}</p>
-                        {r.words?.length > 0 && (
-                            <p className="native__words" lang="mtq">
-                                {r.words.map((w, i) => (
-                                    <span key={i} className={`w w--${w.status}`} title={w.score != null ? `${Math.round(w.score)}%` : undefined}>
-                                        {w.text}
-                                    </span>
-                                ))}
+                {available ? (
+                    r ? (
+                        <>
+                            <p className={`native__band native__band--${b.tone}`}>{b.label}</p>
+                            {r.words?.length > 0 && (
+                                <p className="native__words" lang="mtq">
+                                    {r.words.map((w, i) => (
+                                        <span
+                                            key={i}
+                                            className={`w w--${w.status}`}
+                                            title={w.score != null ? `${Math.round(w.score)}%` : undefined}
+                                        >
+                                            {w.text}
+                                        </span>
+                                    ))}
+                                </p>
+                            )}
+                            <p className="native__text">
+                                {r.transcript ? `Máy nghe được: “${r.transcript}”` : 'Máy không nghe thấy tiếng nói trong bản ghi.'}
                             </p>
-                        )}
-                        <p className="native__text">{r.transcript ? `Máy nghe được: “${r.transcript}”` : 'Máy không nghe thấy tiếng nói trong bản ghi.'}</p>
-                        {r.comment && <p className="native__text native__comment">{r.comment}</p>}
-                        <div className="native__actions">
-                            <button type="button" className="tool-btn" onClick={run}>
-                                <Icon name="refresh" size={14} /> So sánh lại
+                            {r.comment && <p className="native__text native__comment">{r.comment}</p>}
+                            <div className="native__actions">
+                                <button type="button" className="tool-btn" onClick={run}>
+                                    <Icon name="refresh" size={16} /> So sánh lại
+                                </button>
+                                {!ai && (
+                                    <button
+                                        type="button"
+                                        className="tool-btn tool-btn--accent"
+                                        disabled={disabled}
+                                        onClick={() => onSuggest(b.key)}
+                                    >
+                                        <Icon name="check" size={16} /> Dùng kết quả này
+                                    </button>
+                                )}
+                            </div>
+                        </>
+                    ) : (
+                        <>
+                            <p className="native__text">
+                                {blob
+                                    ? ai
+                                        ? 'AI sẽ chép lại những gì nghe được trong bản ghi rồi so từng tiếng với câu mẫu.'
+                                        : 'Bản ghi của bạn sẽ được gửi lên máy chủ để so sánh với giọng người bản địa.'
+                                    : 'Ghi âm câu nói của bạn trước, sau đó bấm chấm.'}
+                            </p>
+                            {state.error && (
+                                <p className="mic__err" role="alert">
+                                    <Icon name="alert" size={16} /> {state.error}
+                                </p>
+                            )}
+                            <button type="button" className="btn btn--sm" onClick={run} disabled={!blob || state.status === 'loading'}>
+                                {state.status === 'loading'
+                                    ? 'Đang xử lý…'
+                                    : ai
+                                      ? 'Nhận dạng và đối chiếu bản chép'
+                                      : 'So sánh với người bản địa'}
                             </button>
-                            {!ai && <button type="button" className="tool-btn tool-btn--accent" disabled={disabled} onClick={() => onSuggest(b.key)}>
-                                <Icon name="check" size={14} /> Dùng kết quả này
-                            </button>}
-                        </div>
-                    </>
+                        </>
+                    )
                 ) : (
-                    <>
-                        <p className="native__text">
-                            {!blob
-                                ? 'Ghi âm câu nói của bạn trước, sau đó bấm chấm.'
-                                : ai
-                                  ? 'AI sẽ chép lại những gì nghe được trong bản ghi rồi so từng tiếng với câu mẫu.'
-                                  : 'Bản ghi của bạn sẽ được gửi lên máy chủ để so sánh với giọng người bản địa.'}
-                        </p>
-                        {state.error && (
-                            <p className="mic__err" role="alert">
-                                <Icon name="alert" size={14} /> {state.error}
-                            </p>
-                        )}
-                        <button type="button" className="btn btn--leaf btn--sm" onClick={run} disabled={!blob || state.status === 'loading'}>
-                            {state.status === 'loading' ? 'Đang xử lý…' : ai ? 'Nhận dạng và đối chiếu bản chép' : 'So sánh với người bản địa'}
-                        </button>
-                    </>
+                    <p className="native__text">Đối chiếu bản ghi chưa khả dụng. Bạn vẫn có thể tự nghe và đánh giá.</p>
                 )}
             </div>
         </div>
@@ -120,24 +135,21 @@ export function NativeCompare({ item, blob, onSuggest, disabled, available, engi
  * Audio stays in the browser unless the learner presses "So sánh với người bản địa" and the
  * backend has a pronunciation service configured (see services/speech/assessment.js).
  */
-export default function ShadowExercise({ item, rating, onRate, playerRef, busy, autoPlay }) {
+export default function ShadowExercise({ item, rating, onRate, playerRef, busy, autoPlay, exam = false }) {
     const meta = useMeta();
     const { user } = useAuth();
     // comparison needs an account (the upload is tied to the learner)
     const speechOn = !!meta?.speech && !!user;
     const rec = useRecorder({ maxSeconds: 15 });
-
     useEffect(() => {
         rec.reset();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [item.id]);
-
     const recording = rec.status === 'recording';
     const blocked = rec.status === 'denied' || rec.status === 'unsupported' || rec.status === 'error';
-
     return (
         <div className="ex ex--shadow">
-            <div className="shadow">
+            <div className={`shadow ${exam ? 'shadow--exam' : ''}`}>
                 <div className="shadow__main">
                     <div className="shadow__sentence">
                         <strong lang="mtq">{item.text}</strong>
@@ -145,7 +157,6 @@ export default function ShadowExercise({ item, rating, onRate, playerRef, busy, 
                     </div>
                     <AudioPlayer ref={playerRef} src={item.audioUrl} text={item.text} autoPlay={autoPlay} label="Nghe câu mẫu" />
                     <VoiceNote src={item.audioUrl} />
-
                     <div className={`mic mic--${rec.status}`}>
                         <button
                             type="button"
@@ -155,7 +166,7 @@ export default function ShadowExercise({ item, rating, onRate, playerRef, busy, 
                             aria-label={recording ? 'Dừng ghi âm' : rec.status === 'recorded' ? 'Ghi âm lại' : 'Bắt đầu ghi âm'}
                             style={{ '--lvl': rec.level }}
                         >
-                            <Icon name={recording ? 'stop' : 'mic'} size={30} />
+                            <Icon name={recording ? 'stop' : 'mic'} size={24} />
                         </button>
                         <p className="mic__status" aria-live="polite">
                             {recording ? (
@@ -173,11 +184,11 @@ export default function ShadowExercise({ item, rating, onRate, playerRef, busy, 
                         )}
                         {rec.status === 'unsupported' && (
                             <p className="mic__err" role="alert">
-                                <Icon name="alert" size={16} /> Trình duyệt này chưa hỗ trợ ghi âm. Bạn vẫn có thể nghe mẫu và nói theo, rồi tự đánh giá.
+                                <Icon name="alert" size={16} /> Trình duyệt này chưa hỗ trợ ghi âm. Bạn vẫn có thể nghe mẫu và nói theo, rồi
+                                tự đánh giá.
                             </p>
                         )}
                     </div>
-
                     {rec.url && (
                         <div className="compare">
                             <div className="compare__row">
@@ -193,31 +204,41 @@ export default function ShadowExercise({ item, rating, onRate, playerRef, busy, 
                             </button>
                         </div>
                     )}
-
-                    <NativeCompare item={item} blob={rec.blob} onSuggest={onRate} disabled={busy} available={speechOn} engine={meta?.speechEngine} />
+                    {!exam && (
+                        <NativeCompare
+                            item={item}
+                            blob={rec.blob}
+                            onSuggest={onRate}
+                            disabled={busy}
+                            available={speechOn}
+                            engine={meta?.speechEngine}
+                        />
+                    )}
                 </div>
-
-                <aside className="shadow__tips">
-                    <h4>
-                        <Icon name="bulb" size={18} /> Gợi ý
-                    </h4>
-                    <ul>
-                        {(item.tips || []).map((t) => (
-                            <li key={t}>{t}</li>
-                        ))}
-                    </ul>
-                    <p className="shadow__honest">
-                        {!speechOn
-                            ? 'Hãy nghe lại hai bản ghi và tự đánh giá. Bản ghi không được tải lên máy chủ. Đăng nhập để dùng thêm tính năng chấm phát âm.'
-                            : meta?.speechEngine === 'ai'
-                              ? 'Tỷ lệ % chỉ đếm âm tiết trùng giữa bản chép và câu mẫu; không đánh giá phát âm, thanh điệu hay ngữ điệu. AI có thể nhận dạng sai tiếng Mường. Hãy tự nghe lại. Bản ghi chỉ được gửi khi bạn bấm đối chiếu.'
-                              : 'Bấm “So sánh với người bản địa” để xem % độ giống. Bản ghi chỉ được gửi lên máy chủ khi bạn bấm nút này.'}
-                    </p>
-                </aside>
+                {!exam && (
+                    <aside className="shadow__tips">
+                        <h4>
+                            <Icon name="bulb" size={20} /> Gợi ý
+                        </h4>
+                        <ul>
+                            {(item.tips || []).map((t) => (
+                                <li key={t}>{t}</li>
+                            ))}
+                        </ul>
+                        <p className="shadow__honest">
+                            {speechOn
+                                ? meta?.speechEngine === 'ai'
+                                    ? 'Tỷ lệ % chỉ đếm âm tiết trùng giữa bản chép và câu mẫu; không đánh giá phát âm, thanh điệu hay ngữ điệu. AI có thể nhận dạng sai tiếng Mường. Hãy tự nghe lại. Bản ghi chỉ được gửi khi bạn bấm đối chiếu.'
+                                    : 'Bấm “So sánh với người bản địa” để xem % độ giống. Bản ghi chỉ được gửi lên máy chủ khi bạn bấm nút này.'
+                                : 'Hãy nghe lại hai bản ghi và tự đánh giá. Bản ghi không được tải lên máy chủ. Đăng nhập để dùng thêm tính năng chấm phát âm.'}
+                        </p>
+                    </aside>
+                )}
             </div>
-
             <div className="selfrate">
-                <p className="selfrate__q">{rec.url || blocked ? 'Bạn thấy mình nói giống mẫu đến đâu?' : 'Ghi âm xong, hãy tự đánh giá:'}</p>
+                <p className="selfrate__q">
+                    {rec.url || blocked ? 'Bạn thấy mình nói giống mẫu đến đâu?' : 'Ghi âm xong, hãy tự đánh giá:'}
+                </p>
                 <div className="selfrate__opts" role="radiogroup" aria-label="Tự đánh giá">
                     {RATINGS.map((r) => (
                         <button
@@ -226,10 +247,10 @@ export default function ShadowExercise({ item, rating, onRate, playerRef, busy, 
                             role="radio"
                             aria-checked={rating === r.key}
                             className={`rate rate--${r.tone} ${rating === r.key ? 'is-on' : ''}`}
-                            disabled={busy || (!rec.url && !blocked)}
+                            disabled={busy || (!rec.url && !blocked && (!exam || !rating))}
                             onClick={() => onRate(r.key)}
                         >
-                            <Icon name={r.icon} size={18} />
+                            <Icon name={r.icon} size={20} />
                             {r.label}
                         </button>
                     ))}

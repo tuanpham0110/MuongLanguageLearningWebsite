@@ -2,10 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hookHarness, nodes, textOf } from './helpers/hooks.js';
 
-test('admin sees support notifications after login and shares the count with the inbox', async () => {
+test('admin sees unread support messages in the sidebar and shares the count with the inbox', async () => {
     let count = 7;
     let role = 'admin';
-    let pollingIndex = 0;
     const h = hookHarness('../../src/layouts/AppLayout.jsx', {
         'react-router-dom': { Link: 'Link', NavLink: 'NavLink', Outlet: 'Outlet', useLocation: () => ({ pathname: '/phong-chat' }) },
         '../services/api.js': { learning: { overview: async () => ({ review: { due: 3 }, stats: {} }) } },
@@ -13,24 +12,21 @@ test('admin sees support notifications after login and shares the count with the
         '../components/ui.jsx': { Logo: 'Logo' },
         '../context/AuthContext.jsx': { useAuth: () => ({ user: { id: 'u', name: 'User', role } }) },
         './nav.js': { NAV_GROUPS: [], NAV_ITEMS: [] },
-        '../components/ChatBox.jsx': { __esModule: true, default: 'ChatBox' },
-        '../utils/learning.js': { resumeLabel: () => '' },
-        '../hooks/usePolling.js': { __esModule: true, default: () => ({ data: { unread: pollingIndex++ % 2 ? count : 0 }, reload() {} }) },
-        '../utils/support.js': { SUPPORT_READ_EVENT: 'read' },
+        '../utils/learning.js': { GOAL_EVENT: 'goal', resumeLabel: () => '' },
+        '../hooks/useMilestones.js': { __esModule: true, default() {} },
         '../context/MessageNotificationsContext.jsx': { useMessageNotifications: () => ({ support: 0, community: 0, admin: count, refresh() {} }) },
-        '../components/MessageCenter.jsx': { __esModule: true, default: 'MessageCenter' },
     });
     let tree = h.render();
-    const bell = () => nodes(tree, (node) => node.props.className === 'icon-btn')[0];
-    assert.equal(nodes(tree, (node) => node.type === 'MessageCenter').length, 1);
+    assert.equal(nodes(tree, (node) => node.type === 'NotificationBell')[0].props.user.id, 'u');
     assert.equal(textOf(nodes(tree, (node) => node.props.className?.includes('sidebar__badge'))[0]), '7');
     assert.equal(nodes(tree, (node) => node.type === 'Outlet')[0].props.context.adminUnread, 7);
     count = 0;
     tree = h.render();
-    assert.equal(nodes(tree, (node) => node.props.className === 'icon-btn__count').length, 0);
+    assert.equal(nodes(tree, (node) => node.props.className?.includes('sidebar__badge')).length, 0);
+    count = 7;
     role = 'user';
     tree = h.render();
-    assert.equal(bell().props.to, '/on-luyen');
+    assert.equal(nodes(tree, (node) => node.type === 'Outlet')[0].props.context.adminUnread, 0);
     assert.equal(nodes(tree, (node) => node.props.className?.includes('sidebar__admin')).length, 0);
     h.unmount();
 });
