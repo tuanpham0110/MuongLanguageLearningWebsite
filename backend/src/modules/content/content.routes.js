@@ -27,7 +27,7 @@ contentRoutes.get(
 
 contentRoutes.get('/vocabulary', ah(async (_req, res) => res.json((await getContent()).VOCABULARY)));
 
-/** Mường ↔ Việt lookup over verified entries only (see dictionary.js). */
+/** Mường ↔ Việt lookup; entries waiting for confirmation are flagged (see dictionary.js). */
 contentRoutes.get(
     '/dictionary',
     ah(async (req, res) => {
@@ -35,6 +35,9 @@ contentRoutes.get(
             z.object({
                 q: z.string().max(100, 'Từ khoá tối đa 100 ký tự.').optional().default(''),
                 dir: z.enum(['all', 'mtq', 'vi']).optional().default('all'),
+                type: z.enum(['all', 'word', 'sentence']).optional().default('all'),
+                topic: z.string().max(100).optional(),
+                lesson: z.coerce.number().int().positive().optional(),
                 limit: z.coerce.number().int().min(1).max(50).optional().default(30),
                 offset: z.coerce.number().int().min(0).max(10_000).optional().default(0),
             }),
