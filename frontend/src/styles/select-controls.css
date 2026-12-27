@@ -1,0 +1,26 @@
+:is(.catalog176 .tools176 > .btn--outline, .dict__bar .filter-row > select.select:is([aria-label='Chủ đề'], [aria-label='Loại'])):not(
+    :disabled
+) {
+    border-color: var(--control-line);
+    color: var(--action-outline-fg);
+    background-color: var(--action-outline-bg);
+    cursor: pointer;
+    transition: background-color 0.13s ease;
+}
+@media (hover: hover) {
+    :is(.catalog176 .tools176 > .btn--outline, .dict__bar .filter-row > select.select:is([aria-label='Chủ đề'], [aria-label='Loại'])):not(
+            :disabled
+        ):hover {
+        background-color: var(--action-outline-bg-hover);
+    }
+}
+:is(.catalog176 .tools176 > .btn--outline, .dict__bar .filter-row > select.select:is([aria-label='Chủ đề'], [aria-label='Loại'])):not(
+        :disabled
+    ):is(:active, :open, [aria-expanded='true']) {
+    background-color: var(--action-outline-bg-active);
+    transition-duration: 0s;
+}
+:is(.catalog176 .tools176 > .btn--outline, .dict__bar .filter-row > select.select:is([aria-label='Chủ đề'], [aria-label='Loại'])) option {
+    color: var(--forest-950);
+    background-color: var(--surface);
+}
