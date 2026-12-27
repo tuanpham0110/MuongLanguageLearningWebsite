@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import PublicLayout from './layouts/PublicLayout.jsx';
 import AppLayout from './layouts/AppLayout.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
@@ -13,19 +13,16 @@ import VerifyOtp from './pages/auth/VerifyOtp.jsx';
 import ResetPassword from './pages/auth/ResetPassword.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Lessons from './pages/Lessons.jsx';
-import Stage from './pages/Stage.jsx';
-import Lesson from './pages/Lesson.jsx';
+import Review from './pages/Review.jsx';
 import Practice from './pages/Practice.jsx';
 import LessonPlayer from './pages/LessonPlayer.jsx';
 import ReviewSession from './pages/ReviewSession.jsx';
 import Notebook from './pages/Notebook.jsx';
-import Dictionary from './pages/Dictionary.jsx';
 import Handbook from './pages/Handbook.jsx';
 import Account from './pages/Account.jsx';
 import History from './pages/History.jsx';
 import Support from './pages/Support.jsx';
 import Community from './pages/Community.jsx';
-import MessageCenter from './components/MessageCenter.jsx';
 import Admin from './pages/Admin.jsx';
 import { Privacy, Terms } from './pages/Legal.jsx';
 import NotFound from './pages/NotFound.jsx';
@@ -48,6 +45,20 @@ function GuestOnly({ children }) {
     const { user } = useAuth();
     const location = useLocation();
     return user ? <Navigate to={location.state?.from || '/tong-quan'} replace /> : children;
+}
+
+/* Addresses of earlier versions, still in bookmarks and messages. */
+function Moved({ to }) {
+    const { search } = useLocation();
+    return <Navigate to={to + search} replace />;
+}
+function StageMoved() {
+    const { id } = useParams();
+    return <Navigate to={`/bai-hoc?chang=${id}`} replace />;
+}
+function LessonMoved() {
+    const { lessonId } = useParams();
+    return <Navigate to={`/hoc/${lessonId}`} replace />;
 }
 
 export default function App() {
@@ -82,13 +93,15 @@ export default function App() {
                     }
                 />
                 <Route
-                    path="on-luyen/phien"
+                    path="on-tap/phien"
                     element={
                         <RequireAuth>
                             <ReviewSession />
                         </RequireAuth>
                     }
                 />
+
+                <Route path="on-luyen/phien" element={<Moved to="/on-tap/phien" />} />
 
                 <Route
                     element={
@@ -113,10 +126,11 @@ export default function App() {
                 >
                     <Route path="tong-quan" element={<Dashboard />} />
                     <Route path="bai-hoc" element={<Lessons />} />
-                    <Route path="bai-hoc/chang/:id" element={<Stage />} />
-                    <Route path="bai-hoc/:lessonId" element={<Lesson />} />
+                    <Route path="bai-hoc/chang/:id" element={<StageMoved />} />
+                    <Route path="bai-hoc/:lessonId" element={<LessonMoved />} />
+                    <Route path="on-tap" element={<Review />} />
                     <Route path="on-luyen" element={<Practice />} />
-                    <Route path="tu-dien" element={<Dictionary />} />
+                    <Route path="tu-dien" element={<Moved to="/so-tay" />} />
                     <Route path="so-tay" element={<Notebook />} />
                     <Route path="cam-nang" element={<Handbook />} />
                     <Route path="tai-khoan" element={<Account />} />
@@ -128,7 +142,6 @@ export default function App() {
 
                 <Route path="*" element={<NotFound />} />
             </Routes>
-            <MessageCenter floating />
         </>
     );
 }
